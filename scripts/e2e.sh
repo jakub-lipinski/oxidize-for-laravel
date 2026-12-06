@@ -276,6 +276,39 @@ for transport in "${transports[@]}"; do
     php_assert "$state" '$json["messages_left"] === 0' "no messages left behind"
 done
 
+# Horizon: with Horizon on, Rust's pushes show up on its dashboard as pending jobs, and Horizon's
+# own worker events then mark them completed or failed.
+log "queue over redis with Horizon: Rust → PHP"
+horizon_prefix="oxidize_e2e_horizon_$RANDOM:"
+horizon_env=("${php_env[@]}" E2E_HORIZON=true "HORIZON_PREFIX=$horizon_prefix" QUEUE_CONNECTION=redis)
+horizon_counts='$jobs = app(Laravel\Horizon\Contracts\JobRepository::class);
+    echo json_encode(["pending" => $jobs->countPending(), "completed" => $jobs->countCompleted(), "failed" => $jobs->countFailed()]);'
+(cd "$shop" && env "${php_env[@]}" php artisan tinker --execute '
+    foreach (["order_confirmations", "failed_jobs"] as $table) {
+        Illuminate\Support\Facades\DB::table($table)->delete();
+    }' >/dev/null)
+(cd "$root" && env \
+    E2E_MODE=to-php \
+    OXIDIZE_PHP_QUEUE_CONNECTION=redis \
+    OXIDIZE_HORIZON_PREFIX="$horizon_prefix" \
+    OXIDIZE_SESSION_DRIVER=cookie \
+    OXIDIZE_APP_KEY="$app_key" \
+    OXIDIZE_APP_NAME="$app_name" \
+    OXIDIZE_REDIS_HOST="$redis_host" \
+    OXIDIZE_REDIS_PORT="$redis_port" \
+    DATABASE_URL="$database_url" \
+    cargo test -p oxidize-laravel --features "$features" --test e2e --quiet -- --ignored --nocapture)
+(cd "$shop" && env "${horizon_env[@]}" php artisan tinker --execute "$horizon_counts") >"$work/horizon-pushed.json"
+php_assert "$work/horizon-pushed.json" '$json === ["pending" => 4, "completed" => 0, "failed" => 0]' "Horizon lists Rust's 4 jobs as pending"
+(cd "$shop" && env "${horizon_env[@]}" LOG_CHANNEL=null php artisan queue:work --stop-when-empty --sleep=0 --tries=1 2>/dev/null)
+(cd "$shop" && env "${horizon_env[@]}" php artisan tinker --execute "$horizon_counts") >"$work/horizon-done.json"
+php_assert "$work/horizon-done.json" '$json === ["pending" => 0, "completed" => 2, "failed" => 2]' "Horizon marked them completed or failed after the worker ran them"
+(cd "$shop" && env "${horizon_env[@]}" php artisan tinker --execute '
+    $redis = Illuminate\Support\Facades\Redis::connection("horizon");
+    foreach ($redis->keys("*") as $key) {
+        $redis->del(Illuminate\Support\Str::after($key, config("horizon.prefix")));
+    }' >/dev/null)
+
 # The PHP cache, a shared rate limit, a Sanctum token and cache locks, over each cache store: PHP
 # writes, Rust reads and writes, PHP reads back.
 for store in "${transports[@]}"; do

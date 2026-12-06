@@ -76,6 +76,9 @@ pub const CONNECTION: &str = "oxidize";
 /// The Redis connection Oxidize registers for the PHP app's queue.
 #[cfg(feature = "redis")]
 pub(crate) const PHP_QUEUE_REDIS: &str = "oxidize.php-queue";
+/// The Rust Redis connection for Horizon's keys (`horizon.use`).
+#[cfg(feature = "redis")]
+pub(crate) const HORIZON_REDIS: &str = "oxidize.horizon";
 
 /// The Redis connection Oxidize registers for messages from PHP.
 #[cfg(feature = "redis")]
@@ -146,7 +149,51 @@ pub struct PhpQueueConfig {
     /// `OXIDIZE_RUST_QUEUE`, default `default`.
     pub rust_queue: String,
     pub redis: PhpRedisConfig,
+    /// Laravel Horizon, when the PHP app runs it: [`to_php`] on the redis queue then writes
+    /// what Horizon's own push writes, so its dashboard lists the job. From the manifest, or
+    /// `OXIDIZE_HORIZON_PREFIX` (empty turns it off) and `OXIDIZE_HORIZON_CONNECTION`.
+    pub horizon: Option<HorizonConfig>,
     sessions: PhpSessionConfig,
+}
+
+/// Where Horizon keeps the jobs its dashboard lists (`config/horizon.php`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HorizonConfig {
+    /// `horizon.prefix`, which replaces the Redis prefix on Horizon's connection.
+    pub prefix: String,
+    /// `horizon.use`, default `default`: the PHP Redis connection of Horizon's keys.
+    pub connection: String,
+    /// `horizon.trim.pending`, default 60: minutes a pending job's hash is kept.
+    pub trim_pending: u64,
+    /// Whether `horizon.silenced` lists `HandleRustMessage`.
+    pub silenced: bool,
+}
+
+impl HorizonConfig {
+    /// `OXIDIZE_HORIZON_PREFIX` and `OXIDIZE_HORIZON_CONNECTION` over the manifest's settings.
+    fn resolve(manifest: Option<HorizonConfig>, vars: &Vars<'_>) -> Option<Self> {
+        let horizon = match vars.oxidize_only("HORIZON_PREFIX") {
+            Some(prefix) if prefix.is_empty() => return None,
+            Some(prefix) => Self {
+                prefix,
+                ..manifest.unwrap_or_else(|| Self {
+                    prefix: String::new(),
+                    connection: "default".to_owned(),
+                    trim_pending: 60,
+                    silenced: false,
+                })
+            },
+            None => manifest?,
+        };
+
+        Some(match vars.oxidize_only("HORIZON_CONNECTION") {
+            Some(connection) => Self {
+                connection,
+                ..horizon
+            },
+            None => horizon,
+        })
+    }
 }
 
 impl PhpQueueConfig {
@@ -236,6 +283,15 @@ impl PhpQueueConfig {
             ),
             rust_queue: setting("RUST_QUEUE", rust.and_then(|r| r.queue.as_ref()), "default"),
             redis: sessions.redis.clone(),
+            horizon: HorizonConfig::resolve(
+                queue.horizon.as_ref().map(|horizon| HorizonConfig {
+                    prefix: horizon.prefix.clone(),
+                    connection: horizon.connection.clone(),
+                    trim_pending: horizon.trim_pending,
+                    silenced: horizon.silenced,
+                }),
+                &vars,
+            ),
             sessions,
         }
     }
@@ -269,6 +325,7 @@ impl PhpQueueConfig {
                 .oxidize_only("RUST_QUEUE")
                 .unwrap_or_else(|| "default".to_owned()),
             redis: sessions.redis.clone(),
+            horizon: HorizonConfig::resolve(None, &vars),
             sessions,
         }
     }
@@ -460,6 +517,16 @@ pub(crate) fn register(app: &mut Registrar) {
                     PHP_QUEUE_REDIS,
                     laravel::config::redis::ConnectionConfig::new(url).database(database),
                 );
+
+            if let Some(horizon) = &config.horizon {
+                let (url, database) = config.redis.connection(&horizon.connection)?;
+                app.resolve::<laravel::redis::RedisManager>()
+                    .await?
+                    .add_connection(
+                        HORIZON_REDIS,
+                        laravel::config::redis::ConnectionConfig::new(url).database(database),
+                    );
+            }
         }
 
         Ok(PhpQueue(config))

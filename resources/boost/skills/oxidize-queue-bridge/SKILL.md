@@ -46,6 +46,12 @@ class SendOrderConfirmation
 
 `to_php` writes a genuine Laravel job (`Oxidize\Jobs\HandleRustMessage`) into the PHP app's `database` or `redis` queue (`OXIDIZE_PHP_QUEUE_CONNECTION`, default from the manifest), so `php artisan queue:work` or Horizon runs it with the usual retries and `failed_jobs`. The handler is resolved from the container, so constructor injection works. An unknown name fails at once with `UnknownRustMessage`.
 
+### Horizon
+
+When the PHP app runs Horizon, Rust's pushes on the redis queue show up on its dashboard: the manifest says where Horizon keeps its jobs (`horizon.prefix`, `horizon.use`), and `to_php` writes them there as Horizon's own push does. Rerun `php artisan oxidize:manifest` after installing Horizon. Without a manifest, set `OXIDIZE_HORIZON_PREFIX` (and `OXIDIZE_HORIZON_CONNECTION` when `horizon.use` isn't `default`); an empty `OXIDIZE_HORIZON_PREFIX` turns it off. The database queue has no Horizon.
+
+Verify: dispatch from Rust, then `app(Laravel\Horizon\Contracts\JobRepository::class)->countPending()` in `php artisan tinker` counts it before the worker runs.
+
 ## PHP to Rust
 
 In PHP:

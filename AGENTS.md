@@ -222,7 +222,7 @@ The Compose demo uses MySQL. For native development, shop-rust can use `examples
   - PHP → Rust over `oxidize_messages` and Redis, with leases, releases, delayed messages and the routed job's retries and failed jobs.
   - shop-php has a `SendOrderConfirmation` handler and the example tables; shop-rust has a `ReindexProducts` job routed from `search.reindex`.
   - e2e over both transports: Rust dispatch → PHP worker writes a row; a message that fails once succeeds on retry; one that keeps failing lands in PHP's `failed_jobs`; an unknown name fails with a clear message. And PHP dispatch → Rust worker writes a row, with the same retry, failure (`oxidize_failed_jobs`) and unknown-name cases.
-  - Not done: batches, chains and job middleware across the bridge, Horizon-specific tags, `toRust` inside PHP database transactions waiting for commit, and replies or results flowing back.
+  - Not done: batches, chains and job middleware across the bridge, Horizon tags from a job's own `tags()`, `toRust` inside PHP database transactions waiting for commit, and replies or results flowing back.
 - Tests: Rust 72/72 in the workspace (70/70 for the crate with `database-sqlite`, 46/46 without default features or with only `redis`), PHP package 10/10, shop-php 2/2, e2e 4/4 session drivers plus 2/2 queue transports. clippy on four feature sets, fmt and rustdoc with `-D warnings` are clean.
 - Console tooling done.
   - Model import uses schema metadata from SQLite, MySQL/MariaDB and PostgreSQL. It emits exact decimals, nullable fields, authentication wrappers, and compatible relations. For unconstrained `*_id` columns, a compatible same-schema table with an `id` primary key yields a conventional relation.
@@ -277,3 +277,9 @@ The Compose demo uses MySQL. For native development, shop-rust can use `examples
   - The manifest lists `lock_connection`, `lock_table`, `lock_timeout` per store and every Redis connection a store or its locks use. New fixture `cache/locks.json`.
   - Verified: Rust 118/118 in the workspace and 74/74 without default features, clippy on the CI feature sets, PHP package 70/70 with Redis, `scripts/e2e.sh cookie` (the cache run over database and Redis now checks locks both ways). The e2e lock check fails when Rust locks on `cache` instead of `default` (`OXIDIZE_REDIS_CACHE_LOCK_CONNECTION=cache`).
   - Not run locally: the gates (no `~/.laravel/bin` here), MySQL and PostgreSQL lock tables, shop-php's own tests.
+
+- Horizon-visible dispatch (unreleased).
+  - With Horizon in the manifest (or `OXIDIZE_HORIZON_PREFIX`), `to_php` on the redis queue writes Horizon's payload (`id` = `uuid`, then `type`, `tags`, `silenced`, `pushedAt`, encoded by `json_encode()` without flags, so non-ASCII is `\u` escaped) and, before the push, Horizon's `recent_jobs`, `pending_jobs` and job hash on the `horizon.use` connection under `horizon.prefix` alone (`queue/php.rs`, from `RedisJobRepository::pushed()`).
+  - shop-php has `laravel/horizon` outside package discovery: `oxidize:fixtures` registers it last for `queue/horizon.json` (registering it swaps the redis queue connector for every later push), and `E2E_HORIZON=true` registers it for the e2e step.
+  - Verified: Rust 119/119 in the workspace and 77/77 without default features, clippy with `-D warnings` on three feature sets, rustdoc with all features, PHP package 70/70 with Redis, `scripts/e2e.sh cookie` with Horizon counting 4 pending, then 2 completed and 2 failed.
+  - Not done: Redis Cluster (`ensureHashTaggedPrefix`), `horizon.silenced_tags` (Rust's jobs carry no tags), and tags from a job's `tags()` method.

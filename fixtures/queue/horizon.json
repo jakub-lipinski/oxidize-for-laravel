@@ -1,0 +1,183 @@
+{
+    "meta": {
+        "generator": "php artisan oxidize:fixtures (jakub-lipinski/oxidize-for-laravel)",
+        "laravel_version": "13.45.0",
+        "php_version": "8.4.25",
+        "generated_at": "2026-12-06T13:38:43+00:00",
+        "generated_at_unix": 1796564323,
+        "app_name": "Laravel",
+        "keys": {
+            "app_key": "base64:7xnv+qtYMN9HBaGiNNQN/UjBwlytt0INouezsv606LU=",
+            "app_previous_keys": [
+                "base64:GJ2ItykqNqIXOE3RDUGjg3Wb5qs2gBn7Ilh8oaNCuHE="
+            ],
+            "ciphers": [
+                "AES-256-CBC",
+                "AES-256-GCM"
+            ],
+            "note": "Test-only keys, published on purpose. Sessions, auth and queue fixtures use AES-256-CBC."
+        }
+    },
+    "sources": [
+        "laravel/horizon src/RedisQueue.php (push, pushRaw, later, createPayloadArray, event)",
+        "laravel/horizon src/JobPayload.php (prepare, set: json_encode() without flags)",
+        "laravel/horizon src/Listeners/StoreJob.php, src/Repositories/RedisJobRepository.php (pushed, storeJobReference)",
+        "laravel/horizon src/Horizon.php (use, configureStandaloneConnection: horizon.prefix replaces the Redis prefix)"
+    ],
+    "horizon": {
+        "prefix": "oxidize_fixtures_horizon:",
+        "use": "default",
+        "trim_pending": 60
+    },
+    "message": {
+        "v": 1,
+        "id": "0199f3c2-5b8d-7f3e-9a16-2d4b8e0c7f53",
+        "name": "orders.confirmation",
+        "payload": {
+            "order_id": 1001,
+            "email": "ada@example.com",
+            "total": 52.48,
+            "items": [
+                {
+                    "sku": "TSHIRT-RED-M",
+                    "qty": 2
+                }
+            ],
+            "note": null,
+            "gift": false,
+            "url": "https://shop.test/orders/1001",
+            "greeting": "Zażółć gęślą jaźń 🦀"
+        },
+        "attempts": 0,
+        "created_at": 1796150828
+    },
+    "cases": [
+        {
+            "case": "plain",
+            "options": {
+                "queue": "oxidize-fixtures-rust-horizon",
+                "tries": null,
+                "backoff": null,
+                "delay": null
+            },
+            "key": "laravel-database-queues:oxidize-fixtures-rust-horizon",
+            "score": null,
+            "notify": [
+                "1"
+            ],
+            "raw": "{\"uuid\":\"0558882f-561e-47dd-829f-d0f1338342e1\",\"displayName\":\"Oxidize\\\\Jobs\\\\HandleRustMessage\",\"job\":\"Illuminate\\\\Queue\\\\CallQueuedHandler@call\",\"maxTries\":null,\"maxExceptions\":null,\"failOnTimeout\":false,\"countCrashesAsExceptions\":false,\"backoff\":null,\"timeout\":null,\"retryUntil\":null,\"deleteWhenMissingModels\":false,\"data\":{\"commandName\":\"Oxidize\\\\Jobs\\\\HandleRustMessage\",\"command\":\"O:30:\\\"Oxidize\\\\Jobs\\\\HandleRustMessage\\\":3:{s:7:\\\"message\\\";a:6:{s:1:\\\"v\\\";i:1;s:2:\\\"id\\\";s:36:\\\"0199f3c2-5b8d-7f3e-9a16-2d4b8e0c7f53\\\";s:4:\\\"name\\\";s:19:\\\"orders.confirmation\\\";s:7:\\\"payload\\\";a:8:{s:8:\\\"order_id\\\";i:1001;s:5:\\\"email\\\";s:15:\\\"ada@example.com\\\";s:5:\\\"total\\\";d:52.48;s:5:\\\"items\\\";a:1:{i:0;a:2:{s:3:\\\"sku\\\";s:12:\\\"TSHIRT-RED-M\\\";s:3:\\\"qty\\\";i:2;}}s:4:\\\"note\\\";N;s:4:\\\"gift\\\";b:0;s:3:\\\"url\\\";s:29:\\\"https:\\/\\/shop.test\\/orders\\/1001\\\";s:8:\\\"greeting\\\";s:31:\\\"Za\\u017c\\u00f3\\u0142\\u0107 g\\u0119\\u015bl\\u0105 ja\\u017a\\u0144 \\ud83e\\udd80\\\";}s:8:\\\"attempts\\\";i:0;s:10:\\\"created_at\\\";i:1796150828;}s:10:\\\"connection\\\";s:5:\\\"redis\\\";s:5:\\\"queue\\\";s:29:\\\"oxidize-fixtures-rust-horizon\\\";}\",\"batchId\":null},\"createdAt\":1796564323,\"id\":\"0558882f-561e-47dd-829f-d0f1338342e1\",\"attempts\":0,\"delay\":null,\"type\":\"job\",\"tags\":[],\"silenced\":false,\"pushedAt\":\"1796564323.7884\"}",
+            "payload": {
+                "uuid": "0558882f-561e-47dd-829f-d0f1338342e1",
+                "displayName": "Oxidize\\Jobs\\HandleRustMessage",
+                "job": "Illuminate\\Queue\\CallQueuedHandler@call",
+                "maxTries": null,
+                "maxExceptions": null,
+                "failOnTimeout": false,
+                "countCrashesAsExceptions": false,
+                "backoff": null,
+                "timeout": null,
+                "retryUntil": null,
+                "deleteWhenMissingModels": false,
+                "data": {
+                    "commandName": "Oxidize\\Jobs\\HandleRustMessage",
+                    "command": "O:30:\"Oxidize\\Jobs\\HandleRustMessage\":3:{s:7:\"message\";a:6:{s:1:\"v\";i:1;s:2:\"id\";s:36:\"0199f3c2-5b8d-7f3e-9a16-2d4b8e0c7f53\";s:4:\"name\";s:19:\"orders.confirmation\";s:7:\"payload\";a:8:{s:8:\"order_id\";i:1001;s:5:\"email\";s:15:\"ada@example.com\";s:5:\"total\";d:52.48;s:5:\"items\";a:1:{i:0;a:2:{s:3:\"sku\";s:12:\"TSHIRT-RED-M\";s:3:\"qty\";i:2;}}s:4:\"note\";N;s:4:\"gift\";b:0;s:3:\"url\";s:29:\"https://shop.test/orders/1001\";s:8:\"greeting\";s:31:\"Zażółć gęślą jaźń 🦀\";}s:8:\"attempts\";i:0;s:10:\"created_at\";i:1796150828;}s:10:\"connection\";s:5:\"redis\";s:5:\"queue\";s:29:\"oxidize-fixtures-rust-horizon\";}",
+                    "batchId": null
+                },
+                "createdAt": 1796564323,
+                "id": "0558882f-561e-47dd-829f-d0f1338342e1",
+                "attempts": 0,
+                "delay": null,
+                "type": "job",
+                "tags": [],
+                "silenced": false,
+                "pushedAt": "1796564323.7884"
+            },
+            "horizon": {
+                "job_key": "oxidize_fixtures_horizon:0558882f-561e-47dd-829f-d0f1338342e1",
+                "job": {
+                    "created_at": "1796564323.7901",
+                    "payload": "{\"uuid\":\"0558882f-561e-47dd-829f-d0f1338342e1\",\"displayName\":\"Oxidize\\\\Jobs\\\\HandleRustMessage\",\"job\":\"Illuminate\\\\Queue\\\\CallQueuedHandler@call\",\"maxTries\":null,\"maxExceptions\":null,\"failOnTimeout\":false,\"countCrashesAsExceptions\":false,\"backoff\":null,\"timeout\":null,\"retryUntil\":null,\"deleteWhenMissingModels\":false,\"data\":{\"commandName\":\"Oxidize\\\\Jobs\\\\HandleRustMessage\",\"command\":\"O:30:\\\"Oxidize\\\\Jobs\\\\HandleRustMessage\\\":3:{s:7:\\\"message\\\";a:6:{s:1:\\\"v\\\";i:1;s:2:\\\"id\\\";s:36:\\\"0199f3c2-5b8d-7f3e-9a16-2d4b8e0c7f53\\\";s:4:\\\"name\\\";s:19:\\\"orders.confirmation\\\";s:7:\\\"payload\\\";a:8:{s:8:\\\"order_id\\\";i:1001;s:5:\\\"email\\\";s:15:\\\"ada@example.com\\\";s:5:\\\"total\\\";d:52.48;s:5:\\\"items\\\";a:1:{i:0;a:2:{s:3:\\\"sku\\\";s:12:\\\"TSHIRT-RED-M\\\";s:3:\\\"qty\\\";i:2;}}s:4:\\\"note\\\";N;s:4:\\\"gift\\\";b:0;s:3:\\\"url\\\";s:29:\\\"https:\\/\\/shop.test\\/orders\\/1001\\\";s:8:\\\"greeting\\\";s:31:\\\"Za\\u017c\\u00f3\\u0142\\u0107 g\\u0119\\u015bl\\u0105 ja\\u017a\\u0144 \\ud83e\\udd80\\\";}s:8:\\\"attempts\\\";i:0;s:10:\\\"created_at\\\";i:1796150828;}s:10:\\\"connection\\\";s:5:\\\"redis\\\";s:5:\\\"queue\\\";s:29:\\\"oxidize-fixtures-rust-horizon\\\";}\",\"batchId\":null},\"createdAt\":1796564323,\"id\":\"0558882f-561e-47dd-829f-d0f1338342e1\",\"attempts\":0,\"delay\":null,\"type\":\"job\",\"tags\":[],\"silenced\":false,\"pushedAt\":\"1796564323.7884\"}",
+                    "connection": "redis",
+                    "name": "Oxidize\\Jobs\\HandleRustMessage",
+                    "queue": "oxidize-fixtures-rust-horizon",
+                    "status": "pending",
+                    "updated_at": "1796564323.7901",
+                    "id": "0558882f-561e-47dd-829f-d0f1338342e1"
+                },
+                "job_ttl": 3599,
+                "recent_jobs": {
+                    "key": "oxidize_fixtures_horizon:recent_jobs",
+                    "score": -1796564323.7901
+                },
+                "pending_jobs": {
+                    "key": "oxidize_fixtures_horizon:pending_jobs",
+                    "score": -1796564323.7901
+                }
+            }
+        },
+        {
+            "case": "options",
+            "options": {
+                "queue": "oxidize-fixtures-rust-options-horizon",
+                "tries": 3,
+                "backoff": [
+                    1,
+                    5
+                ],
+                "delay": 30
+            },
+            "key": "laravel-database-queues:oxidize-fixtures-rust-options-horizon:delayed",
+            "score": 1796564353,
+            "notify": null,
+            "raw": "{\"uuid\":\"109935d8-8c8d-46fd-8b6c-fff9d333729d\",\"displayName\":\"Oxidize\\\\Jobs\\\\HandleRustMessage\",\"job\":\"Illuminate\\\\Queue\\\\CallQueuedHandler@call\",\"maxTries\":3,\"maxExceptions\":null,\"failOnTimeout\":false,\"countCrashesAsExceptions\":false,\"backoff\":\"1,5\",\"timeout\":null,\"retryUntil\":null,\"deleteWhenMissingModels\":false,\"data\":{\"commandName\":\"Oxidize\\\\Jobs\\\\HandleRustMessage\",\"command\":\"O:30:\\\"Oxidize\\\\Jobs\\\\HandleRustMessage\\\":6:{s:5:\\\"tries\\\";i:3;s:7:\\\"backoff\\\";a:2:{i:0;i:1;i:1;i:5;}s:7:\\\"message\\\";a:6:{s:1:\\\"v\\\";i:1;s:2:\\\"id\\\";s:36:\\\"0199f3c2-5b8d-7f3e-9a16-2d4b8e0c7f53\\\";s:4:\\\"name\\\";s:19:\\\"orders.confirmation\\\";s:7:\\\"payload\\\";a:8:{s:8:\\\"order_id\\\";i:1001;s:5:\\\"email\\\";s:15:\\\"ada@example.com\\\";s:5:\\\"total\\\";d:52.48;s:5:\\\"items\\\";a:1:{i:0;a:2:{s:3:\\\"sku\\\";s:12:\\\"TSHIRT-RED-M\\\";s:3:\\\"qty\\\";i:2;}}s:4:\\\"note\\\";N;s:4:\\\"gift\\\";b:0;s:3:\\\"url\\\";s:29:\\\"https:\\/\\/shop.test\\/orders\\/1001\\\";s:8:\\\"greeting\\\";s:31:\\\"Za\\u017c\\u00f3\\u0142\\u0107 g\\u0119\\u015bl\\u0105 ja\\u017a\\u0144 \\ud83e\\udd80\\\";}s:8:\\\"attempts\\\";i:0;s:10:\\\"created_at\\\";i:1796150828;}s:10:\\\"connection\\\";s:5:\\\"redis\\\";s:5:\\\"queue\\\";s:37:\\\"oxidize-fixtures-rust-options-horizon\\\";s:5:\\\"delay\\\";i:30;}\",\"batchId\":null},\"createdAt\":1796564323,\"id\":\"109935d8-8c8d-46fd-8b6c-fff9d333729d\",\"attempts\":0,\"delay\":30,\"type\":\"job\",\"tags\":[],\"silenced\":false,\"pushedAt\":\"1796564323.7919\"}",
+            "payload": {
+                "uuid": "109935d8-8c8d-46fd-8b6c-fff9d333729d",
+                "displayName": "Oxidize\\Jobs\\HandleRustMessage",
+                "job": "Illuminate\\Queue\\CallQueuedHandler@call",
+                "maxTries": 3,
+                "maxExceptions": null,
+                "failOnTimeout": false,
+                "countCrashesAsExceptions": false,
+                "backoff": "1,5",
+                "timeout": null,
+                "retryUntil": null,
+                "deleteWhenMissingModels": false,
+                "data": {
+                    "commandName": "Oxidize\\Jobs\\HandleRustMessage",
+                    "command": "O:30:\"Oxidize\\Jobs\\HandleRustMessage\":6:{s:5:\"tries\";i:3;s:7:\"backoff\";a:2:{i:0;i:1;i:1;i:5;}s:7:\"message\";a:6:{s:1:\"v\";i:1;s:2:\"id\";s:36:\"0199f3c2-5b8d-7f3e-9a16-2d4b8e0c7f53\";s:4:\"name\";s:19:\"orders.confirmation\";s:7:\"payload\";a:8:{s:8:\"order_id\";i:1001;s:5:\"email\";s:15:\"ada@example.com\";s:5:\"total\";d:52.48;s:5:\"items\";a:1:{i:0;a:2:{s:3:\"sku\";s:12:\"TSHIRT-RED-M\";s:3:\"qty\";i:2;}}s:4:\"note\";N;s:4:\"gift\";b:0;s:3:\"url\";s:29:\"https://shop.test/orders/1001\";s:8:\"greeting\";s:31:\"Zażółć gęślą jaźń 🦀\";}s:8:\"attempts\";i:0;s:10:\"created_at\";i:1796150828;}s:10:\"connection\";s:5:\"redis\";s:5:\"queue\";s:37:\"oxidize-fixtures-rust-options-horizon\";s:5:\"delay\";i:30;}",
+                    "batchId": null
+                },
+                "createdAt": 1796564323,
+                "id": "109935d8-8c8d-46fd-8b6c-fff9d333729d",
+                "attempts": 0,
+                "delay": 30,
+                "type": "job",
+                "tags": [],
+                "silenced": false,
+                "pushedAt": "1796564323.7919"
+            },
+            "horizon": {
+                "job_key": "oxidize_fixtures_horizon:109935d8-8c8d-46fd-8b6c-fff9d333729d",
+                "job": {
+                    "created_at": "1796564323.7919",
+                    "payload": "{\"uuid\":\"109935d8-8c8d-46fd-8b6c-fff9d333729d\",\"displayName\":\"Oxidize\\\\Jobs\\\\HandleRustMessage\",\"job\":\"Illuminate\\\\Queue\\\\CallQueuedHandler@call\",\"maxTries\":3,\"maxExceptions\":null,\"failOnTimeout\":false,\"countCrashesAsExceptions\":false,\"backoff\":\"1,5\",\"timeout\":null,\"retryUntil\":null,\"deleteWhenMissingModels\":false,\"data\":{\"commandName\":\"Oxidize\\\\Jobs\\\\HandleRustMessage\",\"command\":\"O:30:\\\"Oxidize\\\\Jobs\\\\HandleRustMessage\\\":6:{s:5:\\\"tries\\\";i:3;s:7:\\\"backoff\\\";a:2:{i:0;i:1;i:1;i:5;}s:7:\\\"message\\\";a:6:{s:1:\\\"v\\\";i:1;s:2:\\\"id\\\";s:36:\\\"0199f3c2-5b8d-7f3e-9a16-2d4b8e0c7f53\\\";s:4:\\\"name\\\";s:19:\\\"orders.confirmation\\\";s:7:\\\"payload\\\";a:8:{s:8:\\\"order_id\\\";i:1001;s:5:\\\"email\\\";s:15:\\\"ada@example.com\\\";s:5:\\\"total\\\";d:52.48;s:5:\\\"items\\\";a:1:{i:0;a:2:{s:3:\\\"sku\\\";s:12:\\\"TSHIRT-RED-M\\\";s:3:\\\"qty\\\";i:2;}}s:4:\\\"note\\\";N;s:4:\\\"gift\\\";b:0;s:3:\\\"url\\\";s:29:\\\"https:\\/\\/shop.test\\/orders\\/1001\\\";s:8:\\\"greeting\\\";s:31:\\\"Za\\u017c\\u00f3\\u0142\\u0107 g\\u0119\\u015bl\\u0105 ja\\u017a\\u0144 \\ud83e\\udd80\\\";}s:8:\\\"attempts\\\";i:0;s:10:\\\"created_at\\\";i:1796150828;}s:10:\\\"connection\\\";s:5:\\\"redis\\\";s:5:\\\"queue\\\";s:37:\\\"oxidize-fixtures-rust-options-horizon\\\";s:5:\\\"delay\\\";i:30;}\",\"batchId\":null},\"createdAt\":1796564323,\"id\":\"109935d8-8c8d-46fd-8b6c-fff9d333729d\",\"attempts\":0,\"delay\":30,\"type\":\"job\",\"tags\":[],\"silenced\":false,\"pushedAt\":\"1796564323.7919\"}",
+                    "connection": "redis",
+                    "name": "Oxidize\\Jobs\\HandleRustMessage",
+                    "queue": "oxidize-fixtures-rust-options-horizon",
+                    "status": "pending",
+                    "updated_at": "1796564323.7919",
+                    "id": "109935d8-8c8d-46fd-8b6c-fff9d333729d"
+                },
+                "job_ttl": 3599,
+                "recent_jobs": {
+                    "key": "oxidize_fixtures_horizon:recent_jobs",
+                    "score": -1796564323.7919
+                },
+                "pending_jobs": {
+                    "key": "oxidize_fixtures_horizon:pending_jobs",
+                    "score": -1796564323.7919
+                }
+            }
+        }
+    ]
+}

@@ -253,6 +253,24 @@ pub struct Queue {
     /// `config('oxidize.rust_queue')`: where PHP stores messages for Rust.
     #[serde(default)]
     pub rust: Option<RustQueue>,
+    /// Laravel Horizon's settings, when the PHP app runs it.
+    #[serde(default)]
+    pub horizon: Option<Horizon>,
+}
+
+/// `config('horizon')`: where Horizon keeps the jobs its dashboard lists.
+#[derive(Debug, Clone, Deserialize)]
+#[non_exhaustive]
+pub struct Horizon {
+    /// `horizon.prefix`, which replaces the Redis prefix on Horizon's connection.
+    pub prefix: String,
+    /// `horizon.use`: the PHP Redis connection Horizon's keys live on.
+    pub connection: String,
+    /// `horizon.trim.pending`: minutes a pending job's hash is kept.
+    pub trim_pending: u64,
+    /// Whether `horizon.silenced` lists `HandleRustMessage`.
+    #[serde(default)]
+    pub silenced: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]

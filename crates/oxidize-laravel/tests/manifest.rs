@@ -8,6 +8,7 @@ use std::path::Path;
 
 use oxidize_laravel::PhpSessionConfig;
 use oxidize_laravel::manifest::{Manifest, ManifestError};
+use oxidize_laravel::queue::{HorizonConfig, PhpQueueConfig};
 use oxidize_laravel::session::{ConfigSource, Serialization};
 
 fn manifest(name: &str) -> Manifest {
@@ -146,4 +147,37 @@ fn a_broken_manifest_stops_the_session_reader() {
 
     assert!(config.manifest_error.is_some());
     assert!(oxidize_laravel::PhpSessions::new(&config).is_err());
+}
+
+#[test]
+fn reads_horizon_from_the_manifest() {
+    let path = common::fixtures_dir().join("manifest").join("redis.json");
+    let mut json: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    let horizon = |json: &serde_json::Value, vars: &[(&str, &str)]| {
+        let manifest = Manifest::parse(json.to_string().as_bytes(), &path).unwrap();
+        PhpQueueConfig::from_manifest(&manifest, lookup(vars)).horizon
+    };
+
+    // A manifest from before Horizon support, or from an app without Horizon...
+    assert_eq!(horizon(&json, &[]), None);
+
+    // What `oxidize:manifest` writes with Horizon's provider booted in shop-php...
+    json["queue"]["horizon"] = serde_json::json!({
+        "prefix": "laravel_horizon:", "connection": "default", "trim_pending": 60, "silenced": false,
+    });
+    assert_eq!(
+        horizon(&json, &[]),
+        Some(HorizonConfig {
+            prefix: "laravel_horizon:".to_owned(),
+            connection: "default".to_owned(),
+            trim_pending: 60,
+            silenced: false,
+        })
+    );
+    assert_eq!(horizon(&json, &[("OXIDIZE_HORIZON_PREFIX", "")]), None);
+    assert_eq!(
+        horizon(&json, &[("OXIDIZE_HORIZON_CONNECTION", "jobs")]).map(|h| h.connection),
+        Some("jobs".to_owned())
+    );
 }

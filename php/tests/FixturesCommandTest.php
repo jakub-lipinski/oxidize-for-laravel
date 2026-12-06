@@ -19,10 +19,12 @@ it('regenerates fixtures with the same structure as the committed ones', functio
     try {
         $this->artisan('oxidize:fixtures', ['--path' => $generated])->assertSuccessful();
 
-        // The Sanctum fixture needs laravel/sanctum, which shop-php has and the package doesn't...
-        $committed = class_exists(\Laravel\Sanctum\Sanctum::class)
-            ? fixtureFiles(COMMITTED_FIXTURES)
-            : array_values(array_diff(fixtureFiles(COMMITTED_FIXTURES), ['sanctum.json']));
+        // The Sanctum and Horizon fixtures need laravel/sanctum and laravel/horizon, which shop-php
+        // has and the package doesn't...
+        $committed = array_values(array_diff(fixtureFiles(COMMITTED_FIXTURES), [
+            ...(class_exists(\Laravel\Sanctum\Sanctum::class) ? [] : ['sanctum.json']),
+            ...(class_exists(\Laravel\Horizon\Horizon::class) ? [] : ['queue/horizon.json']),
+        ]));
 
         expect(fixtureFiles($generated))->toBe($committed);
 

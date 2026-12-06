@@ -3,6 +3,7 @@
 namespace Oxidize\Tests;
 
 use Illuminate\Support\Facades\File;
+use Oxidize\Jobs\HandleRustMessage;
 use Oxidize\Manifest;
 use Oxidize\Oxidize;
 
@@ -82,6 +83,33 @@ class ManifestTest extends TestCase
         $this->artisan('oxidize:manifest --check')->assertFailed();
         $this->artisan('oxidize:manifest')->assertSuccessful();
         $this->artisan('oxidize:manifest --check')->assertSuccessful();
+    }
+
+    public function test_it_lists_horizon_only_when_the_app_runs_it(): void
+    {
+        $this->artisan('oxidize:manifest')->assertSuccessful();
+        $this->assertNull($this->manifest()['queue']['horizon']);
+
+        config()->set('horizon', [
+            'use' => 'jobs',
+            'prefix' => 'shop_horizon:',
+            'trim' => ['pending' => 90],
+            'silenced' => [HandleRustMessage::class],
+        ]);
+        config()->set('database.redis.jobs', ['host' => 'jobs.test', 'port' => 6380, 'database' => 4]);
+
+        $this->artisan('oxidize:manifest')->assertSuccessful();
+        $manifest = $this->manifest();
+        $this->assertSame(
+            ['prefix' => 'shop_horizon:', 'connection' => 'jobs', 'trim_pending' => 90, 'silenced' => true],
+            $manifest['queue']['horizon'],
+        );
+        $this->assertSame('jobs.test', $manifest['redis']['connections']['jobs']['host']);
+    }
+
+    private function manifest(): array
+    {
+        return json_decode(file_get_contents($this->dir.'/oxidize.json'), true);
     }
 
     public function test_the_composer_hook_does_nothing_before_the_rust_app_exists(): void

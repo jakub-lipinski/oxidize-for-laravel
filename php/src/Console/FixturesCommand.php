@@ -25,8 +25,10 @@ use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Str;
+use Laravel\Horizon\HorizonServiceProvider;
 use Oxidize\Fixtures\OrderStatus;
 use Oxidize\Jobs\HandleRustMessage;
 use Oxidize\Fixtures\ProcessOrder;
@@ -63,6 +65,12 @@ class FixturesCommand extends Command
 
     /** A dedicated queue name, so a running worker never picks up the fixture jobs. */
     private const QUEUE = 'oxidize-fixtures';
+
+    /** The ways rustMessageFixtures() and horizonFixtures() queue the message. */
+    private const RUST_MESSAGE_CASES = [
+        'plain' => ['queue' => self::QUEUE.'-rust', 'tries' => null, 'backoff' => null, 'delay' => null],
+        'options' => ['queue' => self::QUEUE.'-rust-options', 'tries' => 3, 'backoff' => [1, 5], 'delay' => 30],
+    ];
 
     private array $fixtures = [];
 
@@ -107,6 +115,7 @@ class FixturesCommand extends Command
             $this->lockFixtures();
             $this->rateLimiterFixtures($user);
             $this->sanctumFixtures($user);
+            $this->horizonFixtures();
         } finally {
             $connection->rollBack();
             $this->deleteRedisKeys();
@@ -662,28 +671,9 @@ class FixturesCommand extends Command
      */
     private function rustMessageFixtures(): void
     {
-        $message = [
-            'v' => 1,
-            'id' => '0199f3c2-5b8d-7f3e-9a16-2d4b8e0c7f53',
-            'name' => 'orders.confirmation',
-            'payload' => [
-                'order_id' => 1001,
-                'email' => 'ada@example.com',
-                'total' => 52.48,
-                'items' => [['sku' => 'TSHIRT-RED-M', 'qty' => 2]],
-                'note' => null,
-                'gift' => false,
-                'url' => 'https://shop.test/orders/1001',
-                'greeting' => 'Zażółć gęślą jaźń 🦀',
-            ],
-            'attempts' => 0,
-            'created_at' => 1796150828,
-        ];
+        $message = $this->rustMessage();
 
-        $cases = [
-            'plain' => ['queue' => self::QUEUE.'-rust', 'tries' => null, 'backoff' => null, 'delay' => null],
-            'options' => ['queue' => self::QUEUE.'-rust-options', 'tries' => 3, 'backoff' => [1, 5], 'delay' => 30],
-        ];
+        $cases = self::RUST_MESSAGE_CASES;
 
         foreach (['database', 'redis'] as $connection) {
             $captured = [];
@@ -717,6 +707,105 @@ class FixturesCommand extends Command
                 'cases' => $captured,
             ];
         }
+    }
+
+    /** The message both rustMessageFixtures() and horizonFixtures() queue. */
+    private function rustMessage(): array
+    {
+        return [
+            'v' => 1,
+            'id' => '0199f3c2-5b8d-7f3e-9a16-2d4b8e0c7f53',
+            'name' => 'orders.confirmation',
+            'payload' => [
+                'order_id' => 1001,
+                'email' => 'ada@example.com',
+                'total' => 52.48,
+                'items' => [['sku' => 'TSHIRT-RED-M', 'qty' => 2]],
+                'note' => null,
+                'gift' => false,
+                'url' => 'https://shop.test/orders/1001',
+                'greeting' => 'Zażółć gęślą jaźń 🦀',
+            ],
+            'attempts' => 0,
+            'created_at' => 1796150828,
+        ];
+    }
+
+    /**
+     * HandleRustMessage queued by PHP with Horizon installed, on the redis connection: Horizon's
+     * RedisQueue adds `type`, `tags`, `silenced` and `pushedAt` to the payload and re-encodes it,
+     * and its StoreJob listener writes the job hash, `recent_jobs` and `pending_jobs` on the
+     * `horizon` Redis connection before the push. Runs last: registering Horizon swaps the redis
+     * queue connector for every later push. shop-php keeps Horizon out of package discovery so
+     * the plain fixtures above stay plain.
+     */
+    private function horizonFixtures(): void
+    {
+        if (! class_exists(HorizonServiceProvider::class)) {
+            $this->warn('laravel/horizon isn\'t installed: skipping queue/horizon.json.');
+
+            return;
+        }
+
+        // A prefix of its own, so deleting the fixture keys never touches a real Horizon's lists...
+        config()->set('horizon.prefix', 'oxidize_fixtures_horizon:');
+        app()->register(HorizonServiceProvider::class);
+        // Fresh queue and Redis managers, as when Horizon boots with the app: the redis queue
+        // connector Horizon registers, and the `horizon` Redis connection Horizon::use() adds...
+        foreach (['queue', 'queue.connection', 'redis', 'redis.connection'] as $service) {
+            app()->forgetInstance($service);
+        }
+        Queue::clearResolvedInstance('queue');
+        Redis::clearResolvedInstance('redis');
+
+        $horizon = Redis::connection('horizon')->client();
+        $captured = [];
+
+        foreach (self::RUST_MESSAGE_CASES as $case => $options) {
+            // Its own queue: the redis lists of rustMessageFixtures() are still there...
+            $options['queue'] .= '-horizon';
+            $job = (new HandleRustMessage($this->rustMessage()))->onConnection('redis')->onQueue($options['queue']);
+            $job->tries = $options['tries'];
+            $job->backoff = $options['backoff'];
+            if ($options['delay'] !== null) {
+                $job->delay($options['delay']);
+            }
+
+            Bus::dispatch($job);
+
+            $pushed = $this->redisJob($options['queue'], $options['delay'] !== null);
+            $id = $pushed['payload']['id'];
+            $prefix = (string) $horizon->getOption(\Redis::OPT_PREFIX);
+            foreach ([$id, 'recent_jobs', 'pending_jobs'] as $key) {
+                $this->redisKeys[] = [$horizon, $prefix.$key];
+            }
+
+            $captured[] = ['case' => $case, 'options' => $options] + $pushed + [
+                'horizon' => $this->withoutRedisPrefix($horizon, fn () => [
+                    'job_key' => $prefix.$id,
+                    'job' => $horizon->hGetAll($prefix.$id),
+                    'job_ttl' => $horizon->ttl($prefix.$id),
+                    'recent_jobs' => ['key' => $prefix.'recent_jobs', 'score' => $horizon->zScore($prefix.'recent_jobs', $id)],
+                    'pending_jobs' => ['key' => $prefix.'pending_jobs', 'score' => $horizon->zScore($prefix.'pending_jobs', $id)],
+                ]),
+            ];
+        }
+
+        $this->fixtures['queue/horizon.json'] = [
+            'sources' => [
+                'laravel/horizon src/RedisQueue.php (push, pushRaw, later, createPayloadArray, event)',
+                'laravel/horizon src/JobPayload.php (prepare, set: json_encode() without flags)',
+                'laravel/horizon src/Listeners/StoreJob.php, src/Repositories/RedisJobRepository.php (pushed, storeJobReference)',
+                'laravel/horizon src/Horizon.php (use, configureStandaloneConnection: horizon.prefix replaces the Redis prefix)',
+            ],
+            'horizon' => [
+                'prefix' => config('horizon.prefix'),
+                'use' => config('horizon.use', 'default'),
+                'trim_pending' => (int) config('horizon.trim.pending', 60),
+            ],
+            'message' => $this->rustMessage(),
+            'cases' => $captured,
+        ];
     }
 
     private function databaseJob(string $queue): array

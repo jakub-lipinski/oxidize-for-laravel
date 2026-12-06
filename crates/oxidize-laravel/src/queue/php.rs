@@ -77,6 +77,44 @@ pub fn payload(
     target: PayloadFor,
     redis_id: &str,
 ) -> String {
+    json_encode(&payload_value(
+        message, options, uuid, now, target, redis_id,
+    ))
+}
+
+/// The Redis payload as Horizon's `RedisQueue` pushes it: the `id` is the `uuid`, and
+/// `JobPayload::prepare()` appends `type`, `tags`, `silenced` and `pushedAt`, then encodes it
+/// again with `json_encode()` and no flags, so non-ASCII text is `\u` escaped.
+pub fn horizon_payload(
+    message: &Envelope,
+    options: &PhpJobOptions,
+    uuid: &str,
+    now: i64,
+    silenced: bool,
+    pushed_at: &str,
+) -> String {
+    let mut value = payload_value(message, options, uuid, now, PayloadFor::Redis, uuid);
+    let object = value.as_object_mut().expect("the payload is an object");
+    // Tags::for() finds no tags() method and no model properties on HandleRustMessage...
+    object.insert("type".to_owned(), Value::from("job"));
+    object.insert("tags".to_owned(), json!([]));
+    object.insert("silenced".to_owned(), Value::from(silenced));
+    object.insert("pushedAt".to_owned(), Value::from(pushed_at));
+
+    let mut out = String::new();
+    write_json(&mut out, &value, true);
+
+    out
+}
+
+fn payload_value(
+    message: &Envelope,
+    options: &PhpJobOptions,
+    uuid: &str,
+    now: i64,
+    target: PayloadFor,
+    redis_id: &str,
+) -> Value {
     let command =
         String::from_utf8(command(message, options)).expect("JSON values serialize to UTF-8");
     let backoff = options.backoff.as_ref().map(|backoff| {
@@ -119,19 +157,33 @@ pub fn payload(
             .map_or(Value::Null, |delay| Value::from(delay.as_secs())),
     );
 
-    json_encode(&value)
+    value
+}
+
+/// `str_replace(',', '.', microtime(true))`: the float as PHP prints it with `precision = 14`.
+/// Right for Unix times in seconds; values below 1 or above 1e14 need PHP's %G rules.
+pub fn php_microtime(seconds: f64) -> String {
+    let digits = seconds.abs().log10().floor() as i32 + 1;
+    let text = format!("{seconds:.*}", (14 - digits).max(0) as usize);
+
+    if text.contains('.') {
+        text.trim_end_matches('0').trim_end_matches('.').to_owned()
+    } else {
+        text
+    }
 }
 
 /// PHP's `json_encode($value, JSON_UNESCAPED_UNICODE)`: `/` is escaped as `\/`, non-ASCII stays
 /// as it is, and control characters and the line terminators U+2028 and U+2029 are escaped.
 pub fn json_encode(value: &Value) -> String {
     let mut out = String::new();
-    write_json(&mut out, value);
+    write_json(&mut out, value, false);
 
     out
 }
 
-fn write_json(out: &mut String, value: &Value) {
+/// `escape_unicode`: PHP's default, without `JSON_UNESCAPED_UNICODE`.
+fn write_json(out: &mut String, value: &Value, escape_unicode: bool) {
     match value {
         Value::Null => out.push_str("null"),
         Value::Bool(value) => out.push_str(if *value { "true" } else { "false" }),
@@ -140,35 +192,35 @@ fn write_json(out: &mut String, value: &Value) {
             (None, Some(int)) => out.push_str(&int.to_string()),
             _ => out.push_str(&php_json_float(number.as_f64().unwrap_or_default())),
         },
-        Value::String(text) => write_json_string(out, text),
+        Value::String(text) => write_json_string(out, text, escape_unicode),
         Value::Array(items) => {
             out.push('[');
             for (index, item) in items.iter().enumerate() {
                 if index > 0 {
                     out.push(',');
                 }
-                write_json(out, item);
+                write_json(out, item, escape_unicode);
             }
             out.push(']');
         }
-        Value::Object(fields) => write_json_object(out, fields),
+        Value::Object(fields) => write_json_object(out, fields, escape_unicode),
     }
 }
 
-fn write_json_object(out: &mut String, fields: &Map<String, Value>) {
+fn write_json_object(out: &mut String, fields: &Map<String, Value>, escape_unicode: bool) {
     out.push('{');
     for (index, (key, item)) in fields.iter().enumerate() {
         if index > 0 {
             out.push(',');
         }
-        write_json_string(out, key);
+        write_json_string(out, key, escape_unicode);
         out.push(':');
-        write_json(out, item);
+        write_json(out, item, escape_unicode);
     }
     out.push('}');
 }
 
-fn write_json_string(out: &mut String, text: &str) {
+fn write_json_string(out: &mut String, text: &str, escape_unicode: bool) {
     out.push('"');
     for c in text.chars() {
         match c {
@@ -183,6 +235,11 @@ fn write_json_string(out: &mut String, text: &str) {
             '\u{2028}' => out.push_str("\\u2028"),
             '\u{2029}' => out.push_str("\\u2029"),
             c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
+            c if escape_unicode && !c.is_ascii() => {
+                for unit in c.encode_utf16(&mut [0; 2]) {
+                    out.push_str(&format!("\\u{unit:04x}"));
+                }
+            }
             c => out.push(c),
         }
     }
@@ -280,14 +337,23 @@ async fn push_to_redis(
     now: i64,
     available_at: i64,
 ) -> laravel::Result<()> {
-    let payload = payload(
-        message,
-        options,
-        uuid,
-        now,
-        PayloadFor::Redis,
-        &super::random_string(32),
-    );
+    let payload = match &config.horizon {
+        Some(horizon) => {
+            let pushed_at = php_microtime(unix_micro_now());
+            let payload =
+                horizon_payload(message, options, uuid, now, horizon.silenced, &pushed_at);
+            store_horizon_job(horizon, options, uuid, now, &payload).await?;
+            payload
+        }
+        None => payload(
+            message,
+            options,
+            uuid,
+            now,
+            PayloadFor::Redis,
+            &super::random_string(32),
+        ),
+    };
     let connection = laravel::redis::connection(super::PHP_QUEUE_REDIS)?;
     let key = format!("{}queues:{}", config.redis_prefix()?, options.queue);
 
@@ -312,6 +378,55 @@ async fn push_to_redis(
     }
 
     Ok(())
+}
+
+/// What Horizon's `StoreJob` listener writes before the push
+/// (`RedisJobRepository::pushed()`): the job in `recent_jobs` and `pending_jobs`, scored by
+/// minus the push time, and the job hash, kept for `horizon.trim.pending` minutes. The keys are
+/// on Horizon's connection, under `horizon.prefix` alone.
+#[cfg(feature = "redis")]
+async fn store_horizon_job(
+    horizon: &super::HorizonConfig,
+    options: &PhpJobOptions,
+    id: &str,
+    now: i64,
+    payload: &str,
+) -> laravel::Result<()> {
+    let time = unix_micro_now();
+    let prefix = &horizon.prefix;
+    let (): () = laravel::redis::connection(super::HORIZON_REDIS)?
+        .command("EVAL")
+        .arg(
+            "redis.call('zadd', KEYS[1], ARGV[1], ARGV[2])\n\
+             redis.call('zadd', KEYS[2], ARGV[1], ARGV[2])\n\
+             redis.call('hmset', KEYS[3], 'id', ARGV[2], 'connection', ARGV[3], 'queue', ARGV[4], \
+             'name', ARGV[5], 'status', 'pending', 'payload', ARGV[6], 'created_at', ARGV[7], \
+             'updated_at', ARGV[7])\n\
+             redis.call('expireat', KEYS[3], ARGV[8])",
+        )
+        .arg(3)
+        .arg(format!("{prefix}recent_jobs"))
+        .arg(format!("{prefix}pending_jobs"))
+        .arg(format!("{prefix}{id}"))
+        .arg(php_microtime(-time))
+        .arg(id)
+        .arg(&options.connection)
+        .arg(&options.queue)
+        .arg(JOB_CLASS)
+        .arg(payload)
+        .arg(php_microtime(time))
+        .arg(now + horizon.trim_pending as i64 * 60)
+        .await?;
+
+    Ok(())
+}
+
+/// `microtime(true)`.
+#[cfg(feature = "redis")]
+fn unix_micro_now() -> f64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0.0, |elapsed| elapsed.as_secs_f64())
 }
 
 #[cfg(not(feature = "redis"))]

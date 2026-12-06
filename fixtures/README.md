@@ -154,6 +154,16 @@ What `Cache::lock()` writes on the redis and database stores, and what `get()`, 
 
 Sources: `Illuminate/Cache/Lock.php`, `RedisLock.php`, `PhpRedisLock.php`, `LuaScripts.php` (`releaseLock`), `DatabaseLock.php`, `CacheManager.php` (`createRedisDriver`, `createDatabaseDriver`).
 
+### queue/horizon.json
+
+The same `HandleRustMessage` cases, pushed on the redis connection with `laravel/horizon` registered (shop-php keeps it out of package discovery, and `oxidize:fixtures` registers it last). `crates/oxidize-laravel/tests/queue.rs` rebuilds the payload with the fixture's `uuid`, `createdAt` and `pushedAt`.
+
+Sources: `laravel/horizon` `src/RedisQueue.php` (`push`, `later`, `createPayloadArray`, `event`), `src/JobPayload.php` (`prepare`, `set`), `src/Listeners/StoreJob.php`, `src/Repositories/RedisJobRepository.php` (`pushed`, `storeJobReference`) and `src/Horizon.php` (`use`).
+
+- `id` is the `uuid`. `type` (`job`), `tags` (`[]`), `silenced` and `pushedAt` are appended, and the payload is encoded again with `json_encode()` and no flags: non-ASCII becomes `\u` escapes, with surrogate pairs above U+FFFF.
+- `pushedAt`, the hash's `created_at` and `updated_at`, and the sorted-set scores are `microtime(true)` as PHP prints a float (14 significant digits), the scores negated.
+- Before the push, Horizon writes the hash `{prefix}{id}` (`id`, `connection`, `queue` without `queues:`, `name`, `status` `pending`, `payload`, `created_at`, `updated_at`) expiring after `horizon.trim.pending` minutes, and adds the id to `{prefix}recent_jobs` and `{prefix}pending_jobs`. The prefix is `horizon.prefix` alone: `Horizon::use()` replaces the Redis prefix on its connection.
+
 ### manifest/database.json and manifest/redis.json
 
 `php artisan oxidize:manifest --path=...` in `examples/shop-php`, with its default database sessions, and with `SESSION_DRIVER=redis`, `REDIS_URL='tls://user:s3cret@redis.example:6380/2'` and `REDIS_PREFIX=shop-`. The checkout path was replaced with `/srv/shop`, so their `hash` no longer matches. `oxidize:fixtures` doesn't write them. `crates/oxidize-laravel/tests/manifest.rs` reads them, and checks that the Redis password stayed out.

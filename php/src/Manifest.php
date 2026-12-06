@@ -4,6 +4,7 @@ namespace Oxidize;
 
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\File;
+use Oxidize\Jobs\HandleRustMessage;
 use Throwable;
 
 /**
@@ -185,6 +186,10 @@ class Manifest
                 array_push($names, $store['connection'], $store['lock_connection']);
             }
         }
+        // Horizon's keys live on horizon.use, which Rust needs to reach as well.
+        if ($horizon = $this->horizon()) {
+            $names[] = $horizon['connection'];
+        }
         $names = array_values(array_unique(array_filter($names)));
 
         return [
@@ -348,6 +353,28 @@ class Manifest
             'connections' => $connections,
             'failed_table' => config('queue.failed.table'),
             'rust' => config('oxidize.rust_queue'),
+            'horizon' => $this->horizon(),
+        ];
+    }
+
+    /**
+     * Horizon's settings when it is installed and configured, so Rust pushes show up on its
+     * dashboard. Horizon::use() replaces the Redis prefix on its connection with horizon.prefix.
+     *
+     * @return array<string, mixed>|null
+     */
+    protected function horizon(): ?array
+    {
+        // Horizon's service provider merges config/horizon.php, so the config is there when it runs...
+        if (! is_array(config('horizon'))) {
+            return null;
+        }
+
+        return [
+            'prefix' => (string) (config('horizon.prefix') ?: 'horizon:'),
+            'connection' => (string) config('horizon.use', 'default'),
+            'trim_pending' => (int) config('horizon.trim.pending', 60),
+            'silenced' => in_array(HandleRustMessage::class, (array) config('horizon.silenced', []), true),
         ];
     }
 

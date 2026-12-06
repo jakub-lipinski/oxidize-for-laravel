@@ -14,7 +14,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Horizon is installed for the fixtures and the e2e run only, outside package discovery,
+        // so the queue stays plain Laravel unless E2E_HORIZON asks for it.
+        if (env('E2E_HORIZON')) {
+            $this->app->register(\Laravel\Horizon\HorizonServiceProvider::class);
+        }
     }
 
     /**

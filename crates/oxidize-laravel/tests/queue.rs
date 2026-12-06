@@ -4,7 +4,10 @@ use std::time::Duration;
 
 use common::{fixture, str};
 use oxidize_laravel::queue::Envelope;
-use oxidize_laravel::queue::php::{PayloadFor, PhpJobOptions, command, json_encode, payload};
+use oxidize_laravel::queue::php::{
+    PayloadFor, PhpJobOptions, command, horizon_payload, json_encode, payload, php_microtime,
+};
+use oxidize_laravel::queue::{HorizonConfig, PhpQueueConfig};
 use serde_json::{Value, json};
 
 fn envelope(message: &Value) -> Envelope {
@@ -53,6 +56,90 @@ fn writes_the_php_payloads_php_writes() {
             assert_eq!(ours, str(case, "/raw"), "{connection} {}", case["case"]);
         }
     }
+}
+
+#[test]
+fn writes_the_payloads_horizon_pushes() {
+    let fixture = fixture("queue/horizon.json");
+    let message = envelope(&fixture["message"]);
+
+    for case in fixture["cases"].as_array().unwrap() {
+        let options = &case["options"];
+        let options = PhpJobOptions {
+            connection: "redis".to_owned(),
+            queue: str(case, "/horizon/job/queue").to_owned(),
+            tries: options["tries"].as_u64().map(|tries| tries as u32),
+            backoff: options["backoff"]
+                .as_array()
+                .map(|waits| waits.iter().map(|wait| wait.as_u64().unwrap()).collect()),
+            delay: options["delay"].as_u64().map(Duration::from_secs),
+        };
+        let php = &case["payload"];
+
+        let ours = horizon_payload(
+            &message,
+            &options,
+            str(php, "/uuid"),
+            php["createdAt"].as_i64().unwrap(),
+            php["silenced"].as_bool().unwrap(),
+            str(php, "/pushedAt"),
+        );
+        assert_eq!(ours, str(case, "/raw"), "{}", case["case"]);
+        // The job hash holds the same payload, under its id: Horizon's id is the uuid...
+        assert_eq!(str(case, "/horizon/job/payload"), ours);
+        assert_eq!(str(php, "/id"), str(php, "/uuid"));
+        assert_eq!(
+            str(case, "/horizon/job_key"),
+            format!("{}{}", str(&fixture, "/horizon/prefix"), str(php, "/id"))
+        );
+        // EXPIREAT now + horizon.trim.pending minutes, read back a moment later as a TTL...
+        let ttl = case["horizon"]["job_ttl"].as_u64().unwrap();
+        let kept = fixture["horizon"]["trim_pending"].as_u64().unwrap() * 60;
+        assert!((kept - 5..=kept).contains(&ttl), "TTL {ttl}");
+        // The time strings are microtime(true) as PHP prints it...
+        let created_at = str(case, "/horizon/job/created_at");
+        assert_eq!(php_microtime(created_at.parse().unwrap()), created_at);
+        let score = case["horizon"]["pending_jobs"]["score"].as_f64().unwrap();
+        assert_eq!(php_microtime(score), format!("-{created_at}"));
+    }
+}
+
+#[test]
+fn prints_microtime_like_php() {
+    assert_eq!(php_microtime(1796563828.4096), "1796563828.4096");
+    assert_eq!(php_microtime(-1796563828.4116), "-1796563828.4116");
+    assert_eq!(php_microtime(1796563828.41), "1796563828.41");
+    assert_eq!(php_microtime(1796563828.0), "1796563828");
+    assert_eq!(php_microtime(1796563828.40999), "1796563828.41");
+}
+
+#[test]
+fn horizon_is_on_only_when_configured() {
+    let config = |vars: &[(&str, &str)]| {
+        let vars: Vec<(String, String)> = vars
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect();
+        PhpQueueConfig::from_environment(move |name| {
+            vars.iter().find(|(k, _)| k == name).map(|(_, v)| v.clone())
+        })
+        .horizon
+    };
+
+    assert_eq!(config(&[]), None);
+    assert_eq!(config(&[("OXIDIZE_HORIZON_PREFIX", "")]), None);
+    assert_eq!(
+        config(&[
+            ("OXIDIZE_HORIZON_PREFIX", "shop_horizon:"),
+            ("OXIDIZE_HORIZON_CONNECTION", "horizon"),
+        ]),
+        Some(HorizonConfig {
+            prefix: "shop_horizon:".to_owned(),
+            connection: "horizon".to_owned(),
+            trim_pending: 60,
+            silenced: false,
+        })
+    );
 }
 
 #[test]
