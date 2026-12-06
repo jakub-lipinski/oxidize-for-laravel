@@ -190,4 +190,17 @@ Oxidize::handle('orders.confirmation', SendOrderConfirmation::class);
 
 PHP's own `queue:work` or Horizon runs it. In the other direction, PHP calls `Oxidize::toRust('search.reindex', $payload)` and the Rust app routes the name to a job with `providers.add(from_php::<ReindexProducts>("search.reindex"))`. Rust's worker runs `laravel queue:work oxidize`, which `oxidize:dev` starts for you. The two apps never share a `jobs` or `failed_jobs` table: the Rust app's failed jobs go to `oxidize_failed_jobs`.
 
+When the route you move already dispatches PHP jobs or broadcasts events, generate Rust builders for those classes instead of writing handlers:
+
+```sh
+php artisan oxidize:jobs "App\Jobs\SendWelcome" "App\Events\WalletBalanceUpdated"
+```
+
+```rust
+SendWelcome::new(user.id, "Ada").delay(Duration::from_secs(30)).dispatch().await?;
+WalletBalanceUpdated::new(42, 1500, -100, "entry_fee").dispatch().await?;
+```
+
+The PHP worker runs them as if PHP had dispatched them, with the class's own `$tries`, `$backoff`, queue and broadcast settings. Run the command again after changing a class, and `--check` in CI catches the drift. Classes whose dispatch runs PHP code, such as unique jobs or a `tries()` method, are refused with the reason.
+
 Next: [Level 3, production](level-3-production.md).

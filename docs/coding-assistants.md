@@ -10,7 +10,7 @@ Oxidize ships a guideline and eight [Agent Skills](https://agentskills.io) for c
 | `oxidize-php-auth-and-csrf` | `PhpAuth`, Sanctum tokens with `PhpSanctum`, guest redirects to the PHP login, optional users, and `PhpCsrf` on routes PHP forms post to. |
 | `oxidize-cache-and-rate-limits` | Reading and writing the PHP cache with `PhpCache`, and limits shared with PHP through `PhpThrottle`. |
 | `oxidize-php-sessions` | Reading the PHP session with `PhpSession`, opt-in writes and their race, and missing session values. |
-| `oxidize-queue-bridge` | `to_php()`, `Oxidize::handle()`, `Oxidize::toRust()` and `from_php()`, with workers, retries and failures. |
+| `oxidize-queue-bridge` | `to_php()`, `Oxidize::handle()`, `Oxidize::toRust()`, `from_php()` and the `oxidize:jobs` builders for existing PHP jobs and broadcast events, with workers, retries and failures. |
 | `oxidize-shared-database` | Schema ownership, `laravel oxidize:import`, schema changes across both apps, and writes from Rust. |
 | `oxidize-dev-and-deploy` | `oxidize:dev`, proxy rules from `oxidize:proxy`, the deploy order, processes and Laravel Cloud. |
 | `oxidize-troubleshooting` | `oxidize:doctor`, the signed probe, logs, and a table of symptoms with their causes. |

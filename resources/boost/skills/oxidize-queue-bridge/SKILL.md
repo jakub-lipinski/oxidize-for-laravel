@@ -1,6 +1,6 @@
 ---
 name: oxidize-queue-bridge
-description: Sends background work between the Laravel PHP app and the Laravel for Rust app through Oxidize's queue bridge, with to_php() in Rust, Oxidize::handle() and Oxidize::toRust() in PHP, and from_php() routing to Rust jobs. Use when a Rust route must trigger mail, notifications or other PHP jobs, when PHP must hand work to Rust, or when bridged messages fail, retry or never arrive.
+description: Sends background work between the Laravel PHP app and the Laravel for Rust app through Oxidize's queue bridge, with to_php() in Rust, Oxidize::handle() and Oxidize::toRust() in PHP, from_php() routing to Rust jobs, and php artisan oxidize:jobs builders that queue existing PHP jobs and broadcast events from Rust. Use when a Rust route must trigger mail, notifications, broadcasts or other PHP jobs, when PHP must hand work to Rust, or when bridged messages fail, retry or never arrive.
 ---
 
 # Queue messages between PHP and Rust
@@ -45,6 +45,37 @@ class SendOrderConfirmation
 ```
 
 `to_php` writes a genuine Laravel job (`Oxidize\Jobs\HandleRustMessage`) into the PHP app's `database` or `redis` queue (`OXIDIZE_PHP_QUEUE_CONNECTION`, default from the manifest), so `php artisan queue:work` or Horizon runs it with the usual retries and `failed_jobs`. The handler is resolved from the container, so constructor injection works. An unknown name fails at once with `UnknownRustMessage`.
+
+### Existing PHP jobs and broadcast events
+
+A route moved to Rust often dispatches jobs or broadcasts events that already exist in PHP. Generate a Rust builder for each class instead of writing a handler:
+
+```sh
+php artisan oxidize:jobs "App\Jobs\SendWelcome" "App\Events\WalletBalanceUpdated"
+php artisan oxidize:jobs "App\Jobs\SendWelcome" --check   # exits with 1 when a class changed since
+```
+
+It writes `src/php_jobs/send_welcome.rs` and `src/php_jobs/wallet_balance_updated.rs` in the Rust app (`--path` for another directory) and declares them in `src/php_jobs/mod.rs`. Add `mod php_jobs;` to `src/main.rs` once. Then:
+
+```rust
+use crate::php_jobs::send_welcome::SendWelcome;
+use crate::php_jobs::wallet_balance_updated::WalletBalanceUpdated;
+
+SendWelcome::new(user.id, "Ada")                // a model parameter takes its key
+    .delay(Duration::from_secs(30))             // optional, ->delay()
+    .on_queue("emails")                         // optional, ->onQueue()
+    .dispatch()
+    .await?;
+
+WalletBalanceUpdated::new(42, 1500, -100, "entry_fee")
+    .to_others(socket_id)                       // optional, ->toOthers() with X-Socket-ID
+    .dispatch()
+    .await?;
+```
+
+The PHP worker runs the job's own `handle()`, or broadcasts the event, exactly as if PHP had dispatched it: `oxidize:jobs` runs the class through Laravel's own dispatcher while generating, so `$tries`, `$backoff`, `$timeout`, the queue attributes and `broadcastQueue` all come from PHP. Models travel as PHP's `ModelIdentifier` (no loaded relations). The `broadcast()` path runs: the event's other listeners don't. Run the command again whenever the PHP class changes, and keep `--check` in CI.
+
+The generator refuses, with the reason, what it can't reproduce from Rust: constructors with code or non-promoted parameters, parameters that aren't `int`, `float`, `string`, `bool`, `array`, an enum or a concrete model, `tries()`/`backoff()`/`retryUntil()`/`displayName()`/`broadcastWhen()`/`broadcastQueue()` methods, unique, encrypted and debounced jobs, `ShouldBroadcastNow`, and mailables and notifications. Dispatch those from PHP, through `to_php` and a handler.
 
 ### Horizon
 
