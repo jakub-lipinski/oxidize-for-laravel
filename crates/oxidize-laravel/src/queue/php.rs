@@ -77,9 +77,12 @@ pub fn payload(
     target: PayloadFor,
     redis_id: &str,
 ) -> String {
-    json_encode(&payload_value(
-        message, options, uuid, now, target, redis_id,
-    ))
+    let value = database_payload(message, options, uuid, now);
+
+    json_encode(&match target {
+        PayloadFor::Database => value,
+        PayloadFor::Redis => redis_payload(value, redis_id),
+    })
 }
 
 /// The Redis payload as Horizon's `RedisQueue` pushes it: the `id` is the `uuid`, and
@@ -93,28 +96,62 @@ pub fn horizon_payload(
     silenced: bool,
     pushed_at: &str,
 ) -> String {
-    let mut value = payload_value(message, options, uuid, now, PayloadFor::Redis, uuid);
-    let object = value.as_object_mut().expect("the payload is an object");
-    // Tags::for() finds no tags() method and no model properties on HandleRustMessage...
-    object.insert("type".to_owned(), Value::from("job"));
-    object.insert("tags".to_owned(), json!([]));
-    object.insert("silenced".to_owned(), Value::from(silenced));
+    let value = redis_payload(database_payload(message, options, uuid, now), uuid);
+
+    horizon_encode(value, &HorizonJob::message(silenced), pushed_at)
+}
+
+/// What Horizon's `JobPayload::prepare()` adds to a payload.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HorizonJob {
+    /// `job`, or `broadcast` for a `BroadcastEvent`.
+    pub kind: String,
+    pub tags: Vec<String>,
+    pub silenced: bool,
+}
+
+impl HorizonJob {
+    /// `HandleRustMessage`: `Tags::for()` finds no `tags()` method and no model properties.
+    fn message(silenced: bool) -> Self {
+        Self {
+            kind: "job".to_owned(),
+            tags: Vec::new(),
+            silenced,
+        }
+    }
+}
+
+/// `$payload` after Horizon's `JobPayload::prepare()`: `type`, `tags`, `silenced` and
+/// `pushedAt` appended, encoded again by `json_encode()` with no flags.
+pub fn horizon_encode(mut payload: Value, horizon: &HorizonJob, pushed_at: &str) -> String {
+    let object = payload.as_object_mut().expect("the payload is an object");
+    object.insert("type".to_owned(), Value::from(horizon.kind.as_str()));
+    object.insert("tags".to_owned(), json!(horizon.tags));
+    object.insert("silenced".to_owned(), Value::from(horizon.silenced));
     object.insert("pushedAt".to_owned(), Value::from(pushed_at));
 
     let mut out = String::new();
-    write_json(&mut out, &value, true);
+    write_json(&mut out, &payload, true);
 
     out
 }
 
-fn payload_value(
-    message: &Envelope,
-    options: &PhpJobOptions,
-    uuid: &str,
-    now: i64,
-    target: PayloadFor,
-    redis_id: &str,
-) -> Value {
+/// `RedisQueue::createPayloadArray()` merges `id` and `attempts` into the payload before
+/// `Queue::createPayload()` appends `delay`.
+pub fn redis_payload(mut payload: Value, redis_id: &str) -> Value {
+    let object = payload.as_object_mut().expect("the payload is an object");
+    let delay = object.shift_remove("delay");
+    object.insert("id".to_owned(), Value::from(redis_id));
+    object.insert("attempts".to_owned(), Value::from(0));
+    if let Some(delay) = delay {
+        object.insert("delay".to_owned(), delay);
+    }
+
+    payload
+}
+
+/// `Queue::createPayload()` for `HandleRustMessage` on the database queue.
+fn database_payload(message: &Envelope, options: &PhpJobOptions, uuid: &str, now: i64) -> Value {
     let command =
         String::from_utf8(command(message, options)).expect("JSON values serialize to UTF-8");
     let backoff = options.backoff.as_ref().map(|backoff| {
@@ -125,7 +162,7 @@ fn payload_value(
             .join(",")
     });
 
-    let mut value = json!({
+    json!({
         "uuid": uuid,
         "displayName": JOB_CLASS,
         "job": "Illuminate\\Queue\\CallQueuedHandler@call",
@@ -143,21 +180,8 @@ fn payload_value(
             "batchId": null,
         },
         "createdAt": now,
-    });
-
-    let object = value.as_object_mut().expect("the payload is an object");
-    if target == PayloadFor::Redis {
-        object.insert("id".to_owned(), Value::from(redis_id));
-        object.insert("attempts".to_owned(), Value::from(0));
-    }
-    object.insert(
-        "delay".to_owned(),
-        options
-            .delay
-            .map_or(Value::Null, |delay| Value::from(delay.as_secs())),
-    );
-
-    value
+        "delay": options.delay.map(|delay| delay.as_secs()),
+    })
 }
 
 /// `str_replace(',', '.', microtime(true))`: the float as PHP prints it with `precision = 14`.
@@ -262,21 +286,49 @@ fn php_json_float(value: f64) -> String {
     }
 }
 
-/// Pushes a payload onto the PHP queue: a `jobs` row (`DatabaseQueue::pushToDatabase()`), or
-/// the Redis list with the `notify` list (`LuaScripts::push()`), or the `:delayed` sorted set
-/// (`LuaScripts::later()`).
+/// A job for the PHP queue: where it goes, and `Queue::createPayload()`'s output for the
+/// database queue.
+#[cfg_attr(not(any(feature = "database", feature = "redis")), allow(dead_code))]
+pub(crate) struct Outgoing {
+    pub(crate) uuid: String,
+    /// The push time, `Carbon::now()->getTimestamp()`.
+    pub(crate) now: i64,
+    pub(crate) queue: String,
+    pub(crate) delay: Option<Duration>,
+    pub(crate) payload: Value,
+    pub(crate) horizon: HorizonJob,
+}
+
+/// Pushes a message for `HandleRustMessage` onto the PHP queue.
 pub(super) async fn push(
     config: &PhpQueueConfig,
     message: &Envelope,
     options: &PhpJobOptions,
 ) -> laravel::Result<()> {
-    let now = crate::session::unix_now();
     let uuid = super::uuid_v4();
-    let available_at = now + options.delay.map_or(0, |delay| delay.as_secs() as i64);
+    let now = crate::session::unix_now();
+    let outgoing = Outgoing {
+        payload: database_payload(message, options, &uuid, now),
+        uuid,
+        now,
+        queue: options.queue.clone(),
+        delay: options.delay,
+        horizon: HorizonJob::message(config.horizon.as_ref().is_some_and(|h| h.silenced)),
+    };
+
+    push_outgoing(config, outgoing).await
+}
+
+/// Pushes a payload onto the PHP queue: a `jobs` row (`DatabaseQueue::pushToDatabase()`), or
+/// the Redis list with the `notify` list (`LuaScripts::push()`), or the `:delayed` sorted set
+/// (`LuaScripts::later()`).
+pub(crate) async fn push_outgoing(config: &PhpQueueConfig, job: Outgoing) -> laravel::Result<()> {
+    let now = job.now;
+    let available_at = now + job.delay.map_or(0, |delay| delay.as_secs() as i64);
 
     match config.php_connection.as_str() {
-        "database" => push_to_database(config, message, options, &uuid, now, available_at).await,
-        "redis" => push_to_redis(config, message, options, &uuid, now, available_at).await,
+        "database" => push_to_database(config, &job, now, available_at).await,
+        "redis" => push_to_redis(config, job, now, available_at).await,
         other => Err(laravel::Error::msg(format!(
             "OXIDIZE_PHP_QUEUE_CONNECTION={other:?} isn't supported; use database or redis"
         ))),
@@ -286,15 +338,12 @@ pub(super) async fn push(
 #[cfg(feature = "database")]
 async fn push_to_database(
     config: &PhpQueueConfig,
-    message: &Envelope,
-    options: &PhpJobOptions,
-    uuid: &str,
+    job: &Outgoing,
     now: i64,
     available_at: i64,
 ) -> laravel::Result<()> {
     use laravel::db::{self, values};
 
-    let payload = payload(message, options, uuid, now, PayloadFor::Database, "");
     let mut query = db::table(config.php_database_table.clone());
     if let Some(connection) = &config.php_database_connection {
         query = query.connection(connection.clone());
@@ -302,8 +351,8 @@ async fn push_to_database(
 
     query
         .insert(values! {
-            queue: options.queue.clone(),
-            payload: payload,
+            queue: job.queue.clone(),
+            payload: json_encode(&job.payload),
             attempts: 0_i64,
             reserved_at: None::<i64>,
             available_at: available_at,
@@ -315,14 +364,7 @@ async fn push_to_database(
 }
 
 #[cfg(not(feature = "database"))]
-async fn push_to_database(
-    _: &PhpQueueConfig,
-    _: &Envelope,
-    _: &PhpJobOptions,
-    _: &str,
-    _: i64,
-    _: i64,
-) -> laravel::Result<()> {
+async fn push_to_database(_: &PhpQueueConfig, _: &Outgoing, _: i64, _: i64) -> laravel::Result<()> {
     Err(laravel::Error::msg(
         "the database PHP queue needs oxidize-laravel's database-sqlite, database-mysql or database-postgres feature",
     ))
@@ -331,33 +373,40 @@ async fn push_to_database(
 #[cfg(feature = "redis")]
 async fn push_to_redis(
     config: &PhpQueueConfig,
-    message: &Envelope,
-    options: &PhpJobOptions,
-    uuid: &str,
+    job: Outgoing,
     now: i64,
     available_at: i64,
 ) -> laravel::Result<()> {
     let payload = match &config.horizon {
         Some(horizon) => {
+            let name = job.payload["displayName"]
+                .as_str()
+                .unwrap_or_default()
+                .to_owned();
             let pushed_at = php_microtime(unix_micro_now());
-            let payload =
-                horizon_payload(message, options, uuid, now, horizon.silenced, &pushed_at);
-            store_horizon_job(horizon, options, uuid, now, &payload).await?;
+            let payload = horizon_encode(
+                redis_payload(job.payload, &job.uuid),
+                &job.horizon,
+                &pushed_at,
+            );
+            store_horizon_job(
+                horizon,
+                &config.php_connection,
+                &job.queue,
+                &job.uuid,
+                &name,
+                now,
+                &payload,
+            )
+            .await?;
             payload
         }
-        None => payload(
-            message,
-            options,
-            uuid,
-            now,
-            PayloadFor::Redis,
-            &super::random_string(32),
-        ),
+        None => json_encode(&redis_payload(job.payload, &super::random_string(32))),
     };
     let connection = laravel::redis::connection(super::PHP_QUEUE_REDIS)?;
-    let key = format!("{}queues:{}", config.redis_prefix()?, options.queue);
+    let key = format!("{}queues:{}", config.redis_prefix()?, job.queue);
 
-    if options.delay.is_some() {
+    if job.delay.is_some() {
         // LuaScripts::later()...
         let (): () = connection
             .command("ZADD")
@@ -387,8 +436,10 @@ async fn push_to_redis(
 #[cfg(feature = "redis")]
 async fn store_horizon_job(
     horizon: &super::HorizonConfig,
-    options: &PhpJobOptions,
+    connection: &str,
+    queue: &str,
     id: &str,
+    name: &str,
     now: i64,
     payload: &str,
 ) -> laravel::Result<()> {
@@ -410,9 +461,9 @@ async fn store_horizon_job(
         .arg(format!("{prefix}{id}"))
         .arg(php_microtime(-time))
         .arg(id)
-        .arg(&options.connection)
-        .arg(&options.queue)
-        .arg(JOB_CLASS)
+        .arg(connection)
+        .arg(queue)
+        .arg(name)
         .arg(payload)
         .arg(php_microtime(time))
         .arg(now + horizon.trim_pending as i64 * 60)
@@ -430,14 +481,7 @@ fn unix_micro_now() -> f64 {
 }
 
 #[cfg(not(feature = "redis"))]
-async fn push_to_redis(
-    _: &PhpQueueConfig,
-    _: &Envelope,
-    _: &PhpJobOptions,
-    _: &str,
-    _: i64,
-    _: i64,
-) -> laravel::Result<()> {
+async fn push_to_redis(_: &PhpQueueConfig, _: Outgoing, _: i64, _: i64) -> laravel::Result<()> {
     Err(laravel::Error::msg(
         "the redis PHP queue needs oxidize-laravel's redis feature",
     ))
