@@ -8,6 +8,7 @@ use Oxidize\Console\DevCommand;
 use Oxidize\Console\DoctorCommand;
 use Oxidize\Console\FixturesCommand;
 use Oxidize\Console\InstallCommand;
+use Oxidize\Console\JobsCommand;
 use Oxidize\Console\ManifestCommand;
 use Oxidize\Console\ProxyCommand;
 use Oxidize\Console\SchemaFixturesCommand;
@@ -50,6 +51,7 @@ class OxidizeServiceProvider extends ServiceProvider
                 ProxyCommand::class,
                 DoctorCommand::class,
                 ShadowCommand::class,
+                JobsCommand::class,
             ]);
         }
     }

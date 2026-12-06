@@ -50,6 +50,13 @@
 #[cfg(any(feature = "database", feature = "redis"))]
 pub mod driver;
 pub mod php;
+pub mod php_job;
+
+pub use php_job::{PhpArg, PhpJob};
+/// For the parameters of generated [`PhpJob`] builders.
+pub use serde::Serialize;
+/// For the nullable array parameters of generated [`PhpJob`] builders.
+pub use serde_json::Value as JsonValue;
 
 use std::collections::HashMap;
 use std::marker::PhantomData;
@@ -60,7 +67,7 @@ use laravel::config::{Config, Env};
 use laravel::container::Registrar;
 use laravel::foundation::ServiceProvider;
 use laravel::queue::Job;
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use serde_json::Value;
 
 use crate::env::Vars;
@@ -153,6 +160,9 @@ pub struct PhpQueueConfig {
     /// what Horizon's own push writes, so its dashboard lists the job. From the manifest, or
     /// `OXIDIZE_HORIZON_PREFIX` (empty turns it off) and `OXIDIZE_HORIZON_CONNECTION`.
     pub horizon: Option<HorizonConfig>,
+    /// `config('database.default')`, or `OXIDIZE_DB_CONNECTION` (default `sqlite`) without a
+    /// manifest: the connection a model in a [`PhpJob`] records unless its class names one.
+    pub php_database_default: String,
     sessions: PhpSessionConfig,
 }
 
@@ -292,6 +302,7 @@ impl PhpQueueConfig {
                 }),
                 &vars,
             ),
+            php_database_default: manifest.database.default.clone(),
             sessions,
         }
     }
@@ -326,6 +337,7 @@ impl PhpQueueConfig {
                 .unwrap_or_else(|| "default".to_owned()),
             redis: sessions.redis.clone(),
             horizon: HorizonConfig::resolve(None, &vars),
+            php_database_default: optional("DB_CONNECTION").unwrap_or_else(|| "sqlite".to_owned()),
             sessions,
         }
     }
