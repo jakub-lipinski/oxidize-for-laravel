@@ -1,0 +1,604 @@
+{
+    "meta": {
+        "generator": "php artisan oxidize:fixtures (jakub-lipinski/oxidize-for-laravel)",
+        "laravel_version": "13.45.0",
+        "php_version": "8.4.28",
+        "generated_at": "2026-12-06T15:32:45+00:00",
+        "generated_at_unix": 1796571165,
+        "app_name": "Laravel",
+        "keys": {
+            "app_key": "base64:7xnv+qtYMN9HBaGiNNQN/UjBwlytt0INouezsv606LU=",
+            "app_previous_keys": [
+                "base64:GJ2ItykqNqIXOE3RDUGjg3Wb5qs2gBn7Ilh8oaNCuHE="
+            ],
+            "ciphers": [
+                "AES-256-CBC",
+                "AES-256-GCM"
+            ],
+            "note": "Test-only keys, published on purpose. Sessions, auth and queue fixtures use AES-256-CBC."
+        }
+    },
+    "sources": [
+        "php/src/PhpJobs.php (describe: what oxidize:jobs embeds in the generated module)",
+        "Illuminate/Bus/Dispatcher.php (dispatchToQueue, pushCommandToQueue)",
+        "Illuminate/Broadcasting/BroadcastManager.php (queue), Illuminate/Broadcasting/BroadcastEvent.php",
+        "Illuminate/Queue/Queue.php (createPayload, createObjectPayload)",
+        "Illuminate/Queue/SerializesModels.php, Illuminate/Queue/SerializesAndRestoresModelIdentifiers.php"
+    ],
+    "database_default": "sqlite",
+    "specs": {
+        "Oxidize\\Fixtures\\SyncCustomer": "{\"format\":1,\"class\":\"Oxidize\\\\Fixtures\\\\SyncCustomer\",\"kind\":\"job\",\"slots\":[{\"name\":\"user\",\"rust\":\"user\",\"nullable\":false,\"type\":\"model\",\"model\":{\"class\":\"Illuminate\\\\Foundation\\\\Auth\\\\User\",\"connection\":null,\"key\":\"int\"}},{\"name\":\"referrer\",\"rust\":\"referrer\",\"nullable\":true,\"type\":\"model\",\"model\":{\"class\":\"Illuminate\\\\Foundation\\\\Auth\\\\User\",\"connection\":null,\"key\":\"int\"}},{\"name\":\"status\",\"rust\":\"status\",\"nullable\":false,\"type\":\"enum\",\"enum\":{\"class\":\"Oxidize\\\\Fixtures\\\\OrderStatus\",\"cases\":[\"Pending\",\"Paid\"]}},{\"name\":\"items\",\"rust\":\"items\",\"nullable\":false,\"type\":\"array\"},{\"name\":\"note\",\"rust\":\"note\",\"nullable\":true,\"type\":\"string\"},{\"name\":\"total\",\"rust\":\"total\",\"nullable\":false,\"type\":\"float\"},{\"name\":\"gift\",\"rust\":\"gift\",\"nullable\":false,\"type\":\"bool\"}],\"object\":{\"class\":\"Oxidize\\\\Fixtures\\\\SyncCustomer\",\"skips_defaults\":true,\"properties\":[{\"key\":\"user\",\"slot\":\"user\"},{\"key\":\"referrer\",\"slot\":\"referrer\"},{\"key\":\"status\",\"slot\":\"status\"},{\"key\":\"\\u0000*\\u0000items\",\"slot\":\"items\"},{\"key\":\"\\u0000Oxidize\\\\Fixtures\\\\SyncCustomer\\u0000note\",\"slot\":\"note\"},{\"key\":\"total\",\"slot\":\"total\"},{\"key\":\"gift\",\"slot\":\"gift\"},{\"key\":\"queue\",\"option\":\"queue\",\"default\":\"N;\",\"value\":null},{\"key\":\"delay\",\"option\":\"delay\",\"default\":\"N;\",\"value\":null}]},\"wrapper\":null,\"connection\":null,\"queue\":null,\"delay\":null,\"payload\":{\"uuid\":\"\",\"displayName\":\"Oxidize\\\\Fixtures\\\\SyncCustomer\",\"job\":\"Illuminate\\\\Queue\\\\CallQueuedHandler@call\",\"maxTries\":3,\"maxExceptions\":null,\"failOnTimeout\":false,\"countCrashesAsExceptions\":false,\"backoff\":\"5,10\",\"timeout\":30,\"retryUntil\":null,\"deleteWhenMissingModels\":false,\"data\":{\"commandName\":\"Oxidize\\\\Fixtures\\\\SyncCustomer\",\"command\":\"\",\"batchId\":null},\"createdAt\":0,\"delay\":null},\"horizon\":{\"type\":\"job\",\"model_tags\":[\"user\",\"referrer\"],\"explicit_tags\":false,\"silenced\":false,\"silenced_tags\":[]}}",
+        "Oxidize\\Fixtures\\WalletBalanceUpdated": "{\"format\":1,\"class\":\"Oxidize\\\\Fixtures\\\\WalletBalanceUpdated\",\"kind\":\"broadcast\",\"slots\":[{\"name\":\"userId\",\"rust\":\"user_id\",\"nullable\":false,\"type\":\"int\"},{\"name\":\"balance\",\"rust\":\"balance\",\"nullable\":false,\"type\":\"int\"},{\"name\":\"delta\",\"rust\":\"delta\",\"nullable\":false,\"type\":\"int\"},{\"name\":\"reason\",\"rust\":\"reason\",\"nullable\":false,\"type\":\"string\"}],\"object\":{\"class\":\"Oxidize\\\\Fixtures\\\\WalletBalanceUpdated\",\"skips_defaults\":true,\"properties\":[{\"key\":\"userId\",\"slot\":\"userId\"},{\"key\":\"balance\",\"slot\":\"balance\"},{\"key\":\"delta\",\"slot\":\"delta\"},{\"key\":\"reason\",\"slot\":\"reason\"},{\"key\":\"socket\",\"option\":\"socket\",\"default\":\"N;\",\"value\":null}]},\"wrapper\":{\"class\":\"Illuminate\\\\Broadcasting\\\\BroadcastEvent\",\"skips_defaults\":false,\"properties\":[{\"key\":\"event\",\"event\":true},{\"key\":\"tries\",\"value\":\"i:5;\"},{\"key\":\"timeout\",\"value\":\"N;\"},{\"key\":\"backoff\",\"value\":\"N;\"},{\"key\":\"maxExceptions\",\"value\":\"N;\"},{\"key\":\"deleteWhenMissingModels\",\"value\":\"b:1;\"},{\"key\":\"connection\",\"value\":\"N;\"},{\"key\":\"queue\",\"value\":\"N;\"},{\"key\":\"messageGroup\",\"value\":\"N;\"},{\"key\":\"deduplicator\",\"value\":\"N;\"},{\"key\":\"debounceOwner\",\"value\":\"s:0:\\\"\\\";\"},{\"key\":\"uniqueLockOwner\",\"value\":\"s:0:\\\"\\\";\"},{\"key\":\"delay\",\"value\":\"N;\"},{\"key\":\"afterCommit\",\"value\":\"N;\"},{\"key\":\"middleware\",\"value\":\"a:0:{}\"},{\"key\":\"chained\",\"value\":\"a:0:{}\"},{\"key\":\"chainConnection\",\"value\":\"N;\"},{\"key\":\"chainQueue\",\"value\":\"N;\"},{\"key\":\"chainCatchCallbacks\",\"value\":\"N;\"}]},\"connection\":null,\"queue\":\"oxidize-fixtures-broadcast\",\"delay\":null,\"payload\":{\"uuid\":\"\",\"displayName\":\"Oxidize\\\\Fixtures\\\\WalletBalanceUpdated\",\"job\":\"Illuminate\\\\Queue\\\\CallQueuedHandler@call\",\"maxTries\":5,\"maxExceptions\":null,\"failOnTimeout\":false,\"countCrashesAsExceptions\":false,\"backoff\":null,\"timeout\":null,\"retryUntil\":null,\"deleteWhenMissingModels\":true,\"data\":{\"commandName\":\"Illuminate\\\\Broadcasting\\\\BroadcastEvent\",\"command\":\"\",\"batchId\":null},\"createdAt\":0,\"delay\":null},\"horizon\":{\"type\":\"broadcast\",\"model_tags\":[],\"explicit_tags\":false,\"silenced\":false,\"silenced_tags\":[]}}"
+    },
+    "cases": [
+        {
+            "case": "job",
+            "connection": "database",
+            "class": "Oxidize\\Fixtures\\SyncCustomer",
+            "args": [
+                [
+                    "user",
+                    "int",
+                    1
+                ],
+                [
+                    "referrer",
+                    "null",
+                    null
+                ],
+                [
+                    "status",
+                    "case",
+                    "Paid"
+                ],
+                [
+                    "items",
+                    "json",
+                    [
+                        {
+                            "sku": "TSHIRT-RED-M",
+                            "qty": 2
+                        }
+                    ]
+                ],
+                [
+                    "note",
+                    "null",
+                    null
+                ],
+                [
+                    "total",
+                    "float",
+                    52.48
+                ],
+                [
+                    "gift",
+                    "bool",
+                    false
+                ]
+            ],
+            "options": {
+                "queue": "oxidize-fixtures-php-jobs",
+                "delay": null,
+                "socket": null
+            },
+            "row": {
+                "id": 4,
+                "queue": "oxidize-fixtures-php-jobs",
+                "payload": "{\"uuid\":\"ef719a7b-b97d-4118-bb5d-583142b080ed\",\"displayName\":\"Oxidize\\\\Fixtures\\\\SyncCustomer\",\"job\":\"Illuminate\\\\Queue\\\\CallQueuedHandler@call\",\"maxTries\":3,\"maxExceptions\":null,\"failOnTimeout\":false,\"countCrashesAsExceptions\":false,\"backoff\":\"5,10\",\"timeout\":30,\"retryUntil\":null,\"deleteWhenMissingModels\":false,\"data\":{\"commandName\":\"Oxidize\\\\Fixtures\\\\SyncCustomer\",\"command\":\"O:29:\\\"Oxidize\\\\Fixtures\\\\SyncCustomer\\\":8:{s:4:\\\"user\\\";O:45:\\\"Illuminate\\\\Contracts\\\\Database\\\\ModelIdentifier\\\":5:{s:5:\\\"class\\\";s:31:\\\"Illuminate\\\\Foundation\\\\Auth\\\\User\\\";s:2:\\\"id\\\";i:1;s:9:\\\"relations\\\";a:0:{}s:10:\\\"connection\\\";s:6:\\\"sqlite\\\";s:15:\\\"collectionClass\\\";N;}s:8:\\\"referrer\\\";N;s:6:\\\"status\\\";E:33:\\\"Oxidize\\\\Fixtures\\\\OrderStatus:Paid\\\";s:8:\\\"\\u0000*\\u0000items\\\";a:1:{i:0;a:2:{s:3:\\\"sku\\\";s:12:\\\"TSHIRT-RED-M\\\";s:3:\\\"qty\\\";i:2;}}s:35:\\\"\\u0000Oxidize\\\\Fixtures\\\\SyncCustomer\\u0000note\\\";N;s:5:\\\"total\\\";d:52.48;s:4:\\\"gift\\\";b:0;s:5:\\\"queue\\\";s:25:\\\"oxidize-fixtures-php-jobs\\\";}\",\"batchId\":null},\"createdAt\":1796571165,\"delay\":null}",
+                "attempts": 0,
+                "reserved_at": null,
+                "available_at": 1796571165,
+                "created_at": 1796571165
+            },
+            "raw": "{\"uuid\":\"ef719a7b-b97d-4118-bb5d-583142b080ed\",\"displayName\":\"Oxidize\\\\Fixtures\\\\SyncCustomer\",\"job\":\"Illuminate\\\\Queue\\\\CallQueuedHandler@call\",\"maxTries\":3,\"maxExceptions\":null,\"failOnTimeout\":false,\"countCrashesAsExceptions\":false,\"backoff\":\"5,10\",\"timeout\":30,\"retryUntil\":null,\"deleteWhenMissingModels\":false,\"data\":{\"commandName\":\"Oxidize\\\\Fixtures\\\\SyncCustomer\",\"command\":\"O:29:\\\"Oxidize\\\\Fixtures\\\\SyncCustomer\\\":8:{s:4:\\\"user\\\";O:45:\\\"Illuminate\\\\Contracts\\\\Database\\\\ModelIdentifier\\\":5:{s:5:\\\"class\\\";s:31:\\\"Illuminate\\\\Foundation\\\\Auth\\\\User\\\";s:2:\\\"id\\\";i:1;s:9:\\\"relations\\\";a:0:{}s:10:\\\"connection\\\";s:6:\\\"sqlite\\\";s:15:\\\"collectionClass\\\";N;}s:8:\\\"referrer\\\";N;s:6:\\\"status\\\";E:33:\\\"Oxidize\\\\Fixtures\\\\OrderStatus:Paid\\\";s:8:\\\"\\u0000*\\u0000items\\\";a:1:{i:0;a:2:{s:3:\\\"sku\\\";s:12:\\\"TSHIRT-RED-M\\\";s:3:\\\"qty\\\";i:2;}}s:35:\\\"\\u0000Oxidize\\\\Fixtures\\\\SyncCustomer\\u0000note\\\";N;s:5:\\\"total\\\";d:52.48;s:4:\\\"gift\\\";b:0;s:5:\\\"queue\\\";s:25:\\\"oxidize-fixtures-php-jobs\\\";}\",\"batchId\":null},\"createdAt\":1796571165,\"delay\":null}",
+            "payload": {
+                "uuid": "ef719a7b-b97d-4118-bb5d-583142b080ed",
+                "displayName": "Oxidize\\Fixtures\\SyncCustomer",
+                "job": "Illuminate\\Queue\\CallQueuedHandler@call",
+                "maxTries": 3,
+                "maxExceptions": null,
+                "failOnTimeout": false,
+                "countCrashesAsExceptions": false,
+                "backoff": "5,10",
+                "timeout": 30,
+                "retryUntil": null,
+                "deleteWhenMissingModels": false,
+                "data": {
+                    "commandName": "Oxidize\\Fixtures\\SyncCustomer",
+                    "command": "O:29:\"Oxidize\\Fixtures\\SyncCustomer\":8:{s:4:\"user\";O:45:\"Illuminate\\Contracts\\Database\\ModelIdentifier\":5:{s:5:\"class\";s:31:\"Illuminate\\Foundation\\Auth\\User\";s:2:\"id\";i:1;s:9:\"relations\";a:0:{}s:10:\"connection\";s:6:\"sqlite\";s:15:\"collectionClass\";N;}s:8:\"referrer\";N;s:6:\"status\";E:33:\"Oxidize\\Fixtures\\OrderStatus:Paid\";s:8:\"\u0000*\u0000items\";a:1:{i:0;a:2:{s:3:\"sku\";s:12:\"TSHIRT-RED-M\";s:3:\"qty\";i:2;}}s:35:\"\u0000Oxidize\\Fixtures\\SyncCustomer\u0000note\";N;s:5:\"total\";d:52.48;s:4:\"gift\";b:0;s:5:\"queue\";s:25:\"oxidize-fixtures-php-jobs\";}",
+                    "batchId": null
+                },
+                "createdAt": 1796571165,
+                "delay": null
+            }
+        },
+        {
+            "case": "job-with-options",
+            "connection": "database",
+            "class": "Oxidize\\Fixtures\\SyncCustomer",
+            "args": [
+                [
+                    "user",
+                    "int",
+                    1
+                ],
+                [
+                    "referrer",
+                    "int",
+                    1
+                ],
+                [
+                    "status",
+                    "case",
+                    "Pending"
+                ],
+                [
+                    "items",
+                    "json",
+                    {
+                        "gift_wrap": true,
+                        "lines": [
+                            1,
+                            2
+                        ]
+                    }
+                ],
+                [
+                    "note",
+                    "string",
+                    "Zażółć gęślą jaźń 🦀 https://shop.test/"
+                ],
+                [
+                    "total",
+                    "float",
+                    10.0
+                ],
+                [
+                    "gift",
+                    "bool",
+                    true
+                ]
+            ],
+            "options": {
+                "queue": "oxidize-fixtures-php-jobs-options",
+                "delay": 30,
+                "socket": null
+            },
+            "row": {
+                "id": 5,
+                "queue": "oxidize-fixtures-php-jobs-options",
+                "payload": "{\"uuid\":\"287a8640-8db0-4243-9dd8-1d870dcea636\",\"displayName\":\"Oxidize\\\\Fixtures\\\\SyncCustomer\",\"job\":\"Illuminate\\\\Queue\\\\CallQueuedHandler@call\",\"maxTries\":3,\"maxExceptions\":null,\"failOnTimeout\":false,\"countCrashesAsExceptions\":false,\"backoff\":\"5,10\",\"timeout\":30,\"retryUntil\":null,\"deleteWhenMissingModels\":false,\"data\":{\"commandName\":\"Oxidize\\\\Fixtures\\\\SyncCustomer\",\"command\":\"O:29:\\\"Oxidize\\\\Fixtures\\\\SyncCustomer\\\":9:{s:4:\\\"user\\\";O:45:\\\"Illuminate\\\\Contracts\\\\Database\\\\ModelIdentifier\\\":5:{s:5:\\\"class\\\";s:31:\\\"Illuminate\\\\Foundation\\\\Auth\\\\User\\\";s:2:\\\"id\\\";i:1;s:9:\\\"relations\\\";a:0:{}s:10:\\\"connection\\\";s:6:\\\"sqlite\\\";s:15:\\\"collectionClass\\\";N;}s:8:\\\"referrer\\\";O:45:\\\"Illuminate\\\\Contracts\\\\Database\\\\ModelIdentifier\\\":5:{s:5:\\\"class\\\";s:31:\\\"Illuminate\\\\Foundation\\\\Auth\\\\User\\\";s:2:\\\"id\\\";i:1;s:9:\\\"relations\\\";a:0:{}s:10:\\\"connection\\\";s:6:\\\"sqlite\\\";s:15:\\\"collectionClass\\\";N;}s:6:\\\"status\\\";E:36:\\\"Oxidize\\\\Fixtures\\\\OrderStatus:Pending\\\";s:8:\\\"\\u0000*\\u0000items\\\";a:2:{s:9:\\\"gift_wrap\\\";b:1;s:5:\\\"lines\\\";a:2:{i:0;i:1;i:1;i:2;}}s:35:\\\"\\u0000Oxidize\\\\Fixtures\\\\SyncCustomer\\u0000note\\\";s:50:\\\"Zażółć gęślą jaźń 🦀 https:\\/\\/shop.test\\/\\\";s:5:\\\"total\\\";d:10;s:4:\\\"gift\\\";b:1;s:5:\\\"queue\\\";s:33:\\\"oxidize-fixtures-php-jobs-options\\\";s:5:\\\"delay\\\";i:30;}\",\"batchId\":null},\"createdAt\":1796571165,\"delay\":30}",
+                "attempts": 0,
+                "reserved_at": null,
+                "available_at": 1796571195,
+                "created_at": 1796571165
+            },
+            "raw": "{\"uuid\":\"287a8640-8db0-4243-9dd8-1d870dcea636\",\"displayName\":\"Oxidize\\\\Fixtures\\\\SyncCustomer\",\"job\":\"Illuminate\\\\Queue\\\\CallQueuedHandler@call\",\"maxTries\":3,\"maxExceptions\":null,\"failOnTimeout\":false,\"countCrashesAsExceptions\":false,\"backoff\":\"5,10\",\"timeout\":30,\"retryUntil\":null,\"deleteWhenMissingModels\":false,\"data\":{\"commandName\":\"Oxidize\\\\Fixtures\\\\SyncCustomer\",\"command\":\"O:29:\\\"Oxidize\\\\Fixtures\\\\SyncCustomer\\\":9:{s:4:\\\"user\\\";O:45:\\\"Illuminate\\\\Contracts\\\\Database\\\\ModelIdentifier\\\":5:{s:5:\\\"class\\\";s:31:\\\"Illuminate\\\\Foundation\\\\Auth\\\\User\\\";s:2:\\\"id\\\";i:1;s:9:\\\"relations\\\";a:0:{}s:10:\\\"connection\\\";s:6:\\\"sqlite\\\";s:15:\\\"collectionClass\\\";N;}s:8:\\\"referrer\\\";O:45:\\\"Illuminate\\\\Contracts\\\\Database\\\\ModelIdentifier\\\":5:{s:5:\\\"class\\\";s:31:\\\"Illuminate\\\\Foundation\\\\Auth\\\\User\\\";s:2:\\\"id\\\";i:1;s:9:\\\"relations\\\";a:0:{}s:10:\\\"connection\\\";s:6:\\\"sqlite\\\";s:15:\\\"collectionClass\\\";N;}s:6:\\\"status\\\";E:36:\\\"Oxidize\\\\Fixtures\\\\OrderStatus:Pending\\\";s:8:\\\"\\u0000*\\u0000items\\\";a:2:{s:9:\\\"gift_wrap\\\";b:1;s:5:\\\"lines\\\";a:2:{i:0;i:1;i:1;i:2;}}s:35:\\\"\\u0000Oxidize\\\\Fixtures\\\\SyncCustomer\\u0000note\\\";s:50:\\\"Zażółć gęślą jaźń 🦀 https:\\/\\/shop.test\\/\\\";s:5:\\\"total\\\";d:10;s:4:\\\"gift\\\";b:1;s:5:\\\"queue\\\";s:33:\\\"oxidize-fixtures-php-jobs-options\\\";s:5:\\\"delay\\\";i:30;}\",\"batchId\":null},\"createdAt\":1796571165,\"delay\":30}",
+            "payload": {
+                "uuid": "287a8640-8db0-4243-9dd8-1d870dcea636",
+                "displayName": "Oxidize\\Fixtures\\SyncCustomer",
+                "job": "Illuminate\\Queue\\CallQueuedHandler@call",
+                "maxTries": 3,
+                "maxExceptions": null,
+                "failOnTimeout": false,
+                "countCrashesAsExceptions": false,
+                "backoff": "5,10",
+                "timeout": 30,
+                "retryUntil": null,
+                "deleteWhenMissingModels": false,
+                "data": {
+                    "commandName": "Oxidize\\Fixtures\\SyncCustomer",
+                    "command": "O:29:\"Oxidize\\Fixtures\\SyncCustomer\":9:{s:4:\"user\";O:45:\"Illuminate\\Contracts\\Database\\ModelIdentifier\":5:{s:5:\"class\";s:31:\"Illuminate\\Foundation\\Auth\\User\";s:2:\"id\";i:1;s:9:\"relations\";a:0:{}s:10:\"connection\";s:6:\"sqlite\";s:15:\"collectionClass\";N;}s:8:\"referrer\";O:45:\"Illuminate\\Contracts\\Database\\ModelIdentifier\":5:{s:5:\"class\";s:31:\"Illuminate\\Foundation\\Auth\\User\";s:2:\"id\";i:1;s:9:\"relations\";a:0:{}s:10:\"connection\";s:6:\"sqlite\";s:15:\"collectionClass\";N;}s:6:\"status\";E:36:\"Oxidize\\Fixtures\\OrderStatus:Pending\";s:8:\"\u0000*\u0000items\";a:2:{s:9:\"gift_wrap\";b:1;s:5:\"lines\";a:2:{i:0;i:1;i:1;i:2;}}s:35:\"\u0000Oxidize\\Fixtures\\SyncCustomer\u0000note\";s:50:\"Zażółć gęślą jaźń 🦀 https://shop.test/\";s:5:\"total\";d:10;s:4:\"gift\";b:1;s:5:\"queue\";s:33:\"oxidize-fixtures-php-jobs-options\";s:5:\"delay\";i:30;}",
+                    "batchId": null
+                },
+                "createdAt": 1796571165,
+                "delay": 30
+            }
+        },
+        {
+            "case": "broadcast",
+            "connection": "database",
+            "class": "Oxidize\\Fixtures\\WalletBalanceUpdated",
+            "args": [
+                [
+                    "userId",
+                    "int",
+                    42
+                ],
+                [
+                    "balance",
+                    "int",
+                    1500
+                ],
+                [
+                    "delta",
+                    "int",
+                    -100
+                ],
+                [
+                    "reason",
+                    "string",
+                    "entry_fee"
+                ]
+            ],
+            "options": {
+                "queue": null,
+                "delay": null,
+                "socket": null
+            },
+            "row": {
+                "id": 6,
+                "queue": "oxidize-fixtures-broadcast",
+                "payload": "{\"uuid\":\"1a407f7e-6593-499e-aac9-941293e35af2\",\"displayName\":\"Oxidize\\\\Fixtures\\\\WalletBalanceUpdated\",\"job\":\"Illuminate\\\\Queue\\\\CallQueuedHandler@call\",\"maxTries\":5,\"maxExceptions\":null,\"failOnTimeout\":false,\"countCrashesAsExceptions\":false,\"backoff\":null,\"timeout\":null,\"retryUntil\":null,\"deleteWhenMissingModels\":true,\"data\":{\"commandName\":\"Illuminate\\\\Broadcasting\\\\BroadcastEvent\",\"command\":\"O:38:\\\"Illuminate\\\\Broadcasting\\\\BroadcastEvent\\\":19:{s:5:\\\"event\\\";O:37:\\\"Oxidize\\\\Fixtures\\\\WalletBalanceUpdated\\\":4:{s:6:\\\"userId\\\";i:42;s:7:\\\"balance\\\";i:1500;s:5:\\\"delta\\\";i:-100;s:6:\\\"reason\\\";s:9:\\\"entry_fee\\\";}s:5:\\\"tries\\\";i:5;s:7:\\\"timeout\\\";N;s:7:\\\"backoff\\\";N;s:13:\\\"maxExceptions\\\";N;s:23:\\\"deleteWhenMissingModels\\\";b:1;s:10:\\\"connection\\\";N;s:5:\\\"queue\\\";N;s:12:\\\"messageGroup\\\";N;s:12:\\\"deduplicator\\\";N;s:13:\\\"debounceOwner\\\";s:0:\\\"\\\";s:15:\\\"uniqueLockOwner\\\";s:0:\\\"\\\";s:5:\\\"delay\\\";N;s:11:\\\"afterCommit\\\";N;s:10:\\\"middleware\\\";a:0:{}s:7:\\\"chained\\\";a:0:{}s:15:\\\"chainConnection\\\";N;s:10:\\\"chainQueue\\\";N;s:19:\\\"chainCatchCallbacks\\\";N;}\",\"batchId\":null},\"createdAt\":1796571165,\"delay\":null}",
+                "attempts": 0,
+                "reserved_at": null,
+                "available_at": 1796571165,
+                "created_at": 1796571165
+            },
+            "raw": "{\"uuid\":\"1a407f7e-6593-499e-aac9-941293e35af2\",\"displayName\":\"Oxidize\\\\Fixtures\\\\WalletBalanceUpdated\",\"job\":\"Illuminate\\\\Queue\\\\CallQueuedHandler@call\",\"maxTries\":5,\"maxExceptions\":null,\"failOnTimeout\":false,\"countCrashesAsExceptions\":false,\"backoff\":null,\"timeout\":null,\"retryUntil\":null,\"deleteWhenMissingModels\":true,\"data\":{\"commandName\":\"Illuminate\\\\Broadcasting\\\\BroadcastEvent\",\"command\":\"O:38:\\\"Illuminate\\\\Broadcasting\\\\BroadcastEvent\\\":19:{s:5:\\\"event\\\";O:37:\\\"Oxidize\\\\Fixtures\\\\WalletBalanceUpdated\\\":4:{s:6:\\\"userId\\\";i:42;s:7:\\\"balance\\\";i:1500;s:5:\\\"delta\\\";i:-100;s:6:\\\"reason\\\";s:9:\\\"entry_fee\\\";}s:5:\\\"tries\\\";i:5;s:7:\\\"timeout\\\";N;s:7:\\\"backoff\\\";N;s:13:\\\"maxExceptions\\\";N;s:23:\\\"deleteWhenMissingModels\\\";b:1;s:10:\\\"connection\\\";N;s:5:\\\"queue\\\";N;s:12:\\\"messageGroup\\\";N;s:12:\\\"deduplicator\\\";N;s:13:\\\"debounceOwner\\\";s:0:\\\"\\\";s:15:\\\"uniqueLockOwner\\\";s:0:\\\"\\\";s:5:\\\"delay\\\";N;s:11:\\\"afterCommit\\\";N;s:10:\\\"middleware\\\";a:0:{}s:7:\\\"chained\\\";a:0:{}s:15:\\\"chainConnection\\\";N;s:10:\\\"chainQueue\\\";N;s:19:\\\"chainCatchCallbacks\\\";N;}\",\"batchId\":null},\"createdAt\":1796571165,\"delay\":null}",
+            "payload": {
+                "uuid": "1a407f7e-6593-499e-aac9-941293e35af2",
+                "displayName": "Oxidize\\Fixtures\\WalletBalanceUpdated",
+                "job": "Illuminate\\Queue\\CallQueuedHandler@call",
+                "maxTries": 5,
+                "maxExceptions": null,
+                "failOnTimeout": false,
+                "countCrashesAsExceptions": false,
+                "backoff": null,
+                "timeout": null,
+                "retryUntil": null,
+                "deleteWhenMissingModels": true,
+                "data": {
+                    "commandName": "Illuminate\\Broadcasting\\BroadcastEvent",
+                    "command": "O:38:\"Illuminate\\Broadcasting\\BroadcastEvent\":19:{s:5:\"event\";O:37:\"Oxidize\\Fixtures\\WalletBalanceUpdated\":4:{s:6:\"userId\";i:42;s:7:\"balance\";i:1500;s:5:\"delta\";i:-100;s:6:\"reason\";s:9:\"entry_fee\";}s:5:\"tries\";i:5;s:7:\"timeout\";N;s:7:\"backoff\";N;s:13:\"maxExceptions\";N;s:23:\"deleteWhenMissingModels\";b:1;s:10:\"connection\";N;s:5:\"queue\";N;s:12:\"messageGroup\";N;s:12:\"deduplicator\";N;s:13:\"debounceOwner\";s:0:\"\";s:15:\"uniqueLockOwner\";s:0:\"\";s:5:\"delay\";N;s:11:\"afterCommit\";N;s:10:\"middleware\";a:0:{}s:7:\"chained\";a:0:{}s:15:\"chainConnection\";N;s:10:\"chainQueue\";N;s:19:\"chainCatchCallbacks\";N;}",
+                    "batchId": null
+                },
+                "createdAt": 1796571165,
+                "delay": null
+            }
+        },
+        {
+            "case": "broadcast-to-others",
+            "connection": "database",
+            "class": "Oxidize\\Fixtures\\WalletBalanceUpdated",
+            "args": [
+                [
+                    "userId",
+                    "int",
+                    42
+                ],
+                [
+                    "balance",
+                    "int",
+                    1400
+                ],
+                [
+                    "delta",
+                    "int",
+                    -100
+                ],
+                [
+                    "reason",
+                    "string",
+                    "entry_fee"
+                ]
+            ],
+            "options": {
+                "queue": null,
+                "delay": null,
+                "socket": "1234.5678"
+            },
+            "row": {
+                "id": 7,
+                "queue": "oxidize-fixtures-broadcast",
+                "payload": "{\"uuid\":\"d5898cf8-f580-4564-801e-4f0653036a09\",\"displayName\":\"Oxidize\\\\Fixtures\\\\WalletBalanceUpdated\",\"job\":\"Illuminate\\\\Queue\\\\CallQueuedHandler@call\",\"maxTries\":5,\"maxExceptions\":null,\"failOnTimeout\":false,\"countCrashesAsExceptions\":false,\"backoff\":null,\"timeout\":null,\"retryUntil\":null,\"deleteWhenMissingModels\":true,\"data\":{\"commandName\":\"Illuminate\\\\Broadcasting\\\\BroadcastEvent\",\"command\":\"O:38:\\\"Illuminate\\\\Broadcasting\\\\BroadcastEvent\\\":19:{s:5:\\\"event\\\";O:37:\\\"Oxidize\\\\Fixtures\\\\WalletBalanceUpdated\\\":5:{s:6:\\\"userId\\\";i:42;s:7:\\\"balance\\\";i:1400;s:5:\\\"delta\\\";i:-100;s:6:\\\"reason\\\";s:9:\\\"entry_fee\\\";s:6:\\\"socket\\\";s:9:\\\"1234.5678\\\";}s:5:\\\"tries\\\";i:5;s:7:\\\"timeout\\\";N;s:7:\\\"backoff\\\";N;s:13:\\\"maxExceptions\\\";N;s:23:\\\"deleteWhenMissingModels\\\";b:1;s:10:\\\"connection\\\";N;s:5:\\\"queue\\\";N;s:12:\\\"messageGroup\\\";N;s:12:\\\"deduplicator\\\";N;s:13:\\\"debounceOwner\\\";s:0:\\\"\\\";s:15:\\\"uniqueLockOwner\\\";s:0:\\\"\\\";s:5:\\\"delay\\\";N;s:11:\\\"afterCommit\\\";N;s:10:\\\"middleware\\\";a:0:{}s:7:\\\"chained\\\";a:0:{}s:15:\\\"chainConnection\\\";N;s:10:\\\"chainQueue\\\";N;s:19:\\\"chainCatchCallbacks\\\";N;}\",\"batchId\":null},\"createdAt\":1796571165,\"delay\":null}",
+                "attempts": 0,
+                "reserved_at": null,
+                "available_at": 1796571165,
+                "created_at": 1796571165
+            },
+            "raw": "{\"uuid\":\"d5898cf8-f580-4564-801e-4f0653036a09\",\"displayName\":\"Oxidize\\\\Fixtures\\\\WalletBalanceUpdated\",\"job\":\"Illuminate\\\\Queue\\\\CallQueuedHandler@call\",\"maxTries\":5,\"maxExceptions\":null,\"failOnTimeout\":false,\"countCrashesAsExceptions\":false,\"backoff\":null,\"timeout\":null,\"retryUntil\":null,\"deleteWhenMissingModels\":true,\"data\":{\"commandName\":\"Illuminate\\\\Broadcasting\\\\BroadcastEvent\",\"command\":\"O:38:\\\"Illuminate\\\\Broadcasting\\\\BroadcastEvent\\\":19:{s:5:\\\"event\\\";O:37:\\\"Oxidize\\\\Fixtures\\\\WalletBalanceUpdated\\\":5:{s:6:\\\"userId\\\";i:42;s:7:\\\"balance\\\";i:1400;s:5:\\\"delta\\\";i:-100;s:6:\\\"reason\\\";s:9:\\\"entry_fee\\\";s:6:\\\"socket\\\";s:9:\\\"1234.5678\\\";}s:5:\\\"tries\\\";i:5;s:7:\\\"timeout\\\";N;s:7:\\\"backoff\\\";N;s:13:\\\"maxExceptions\\\";N;s:23:\\\"deleteWhenMissingModels\\\";b:1;s:10:\\\"connection\\\";N;s:5:\\\"queue\\\";N;s:12:\\\"messageGroup\\\";N;s:12:\\\"deduplicator\\\";N;s:13:\\\"debounceOwner\\\";s:0:\\\"\\\";s:15:\\\"uniqueLockOwner\\\";s:0:\\\"\\\";s:5:\\\"delay\\\";N;s:11:\\\"afterCommit\\\";N;s:10:\\\"middleware\\\";a:0:{}s:7:\\\"chained\\\";a:0:{}s:15:\\\"chainConnection\\\";N;s:10:\\\"chainQueue\\\";N;s:19:\\\"chainCatchCallbacks\\\";N;}\",\"batchId\":null},\"createdAt\":1796571165,\"delay\":null}",
+            "payload": {
+                "uuid": "d5898cf8-f580-4564-801e-4f0653036a09",
+                "displayName": "Oxidize\\Fixtures\\WalletBalanceUpdated",
+                "job": "Illuminate\\Queue\\CallQueuedHandler@call",
+                "maxTries": 5,
+                "maxExceptions": null,
+                "failOnTimeout": false,
+                "countCrashesAsExceptions": false,
+                "backoff": null,
+                "timeout": null,
+                "retryUntil": null,
+                "deleteWhenMissingModels": true,
+                "data": {
+                    "commandName": "Illuminate\\Broadcasting\\BroadcastEvent",
+                    "command": "O:38:\"Illuminate\\Broadcasting\\BroadcastEvent\":19:{s:5:\"event\";O:37:\"Oxidize\\Fixtures\\WalletBalanceUpdated\":5:{s:6:\"userId\";i:42;s:7:\"balance\";i:1400;s:5:\"delta\";i:-100;s:6:\"reason\";s:9:\"entry_fee\";s:6:\"socket\";s:9:\"1234.5678\";}s:5:\"tries\";i:5;s:7:\"timeout\";N;s:7:\"backoff\";N;s:13:\"maxExceptions\";N;s:23:\"deleteWhenMissingModels\";b:1;s:10:\"connection\";N;s:5:\"queue\";N;s:12:\"messageGroup\";N;s:12:\"deduplicator\";N;s:13:\"debounceOwner\";s:0:\"\";s:15:\"uniqueLockOwner\";s:0:\"\";s:5:\"delay\";N;s:11:\"afterCommit\";N;s:10:\"middleware\";a:0:{}s:7:\"chained\";a:0:{}s:15:\"chainConnection\";N;s:10:\"chainQueue\";N;s:19:\"chainCatchCallbacks\";N;}",
+                    "batchId": null
+                },
+                "createdAt": 1796571165,
+                "delay": null
+            }
+        },
+        {
+            "case": "job",
+            "connection": "redis",
+            "class": "Oxidize\\Fixtures\\SyncCustomer",
+            "args": [
+                [
+                    "user",
+                    "int",
+                    1
+                ],
+                [
+                    "referrer",
+                    "null",
+                    null
+                ],
+                [
+                    "status",
+                    "case",
+                    "Paid"
+                ],
+                [
+                    "items",
+                    "json",
+                    [
+                        {
+                            "sku": "TSHIRT-RED-M",
+                            "qty": 2
+                        }
+                    ]
+                ],
+                [
+                    "note",
+                    "null",
+                    null
+                ],
+                [
+                    "total",
+                    "float",
+                    52.48
+                ],
+                [
+                    "gift",
+                    "bool",
+                    false
+                ]
+            ],
+            "options": {
+                "queue": "oxidize-fixtures-php-jobs",
+                "delay": null,
+                "socket": null
+            },
+            "key": "laravel-database-queues:oxidize-fixtures-php-jobs",
+            "score": null,
+            "notify": [
+                "1"
+            ],
+            "raw": "{\"uuid\":\"fa97e866-2cc0-4796-8db8-19dc5d65c537\",\"displayName\":\"Oxidize\\\\Fixtures\\\\SyncCustomer\",\"job\":\"Illuminate\\\\Queue\\\\CallQueuedHandler@call\",\"maxTries\":3,\"maxExceptions\":null,\"failOnTimeout\":false,\"countCrashesAsExceptions\":false,\"backoff\":\"5,10\",\"timeout\":30,\"retryUntil\":null,\"deleteWhenMissingModels\":false,\"data\":{\"commandName\":\"Oxidize\\\\Fixtures\\\\SyncCustomer\",\"command\":\"O:29:\\\"Oxidize\\\\Fixtures\\\\SyncCustomer\\\":8:{s:4:\\\"user\\\";O:45:\\\"Illuminate\\\\Contracts\\\\Database\\\\ModelIdentifier\\\":5:{s:5:\\\"class\\\";s:31:\\\"Illuminate\\\\Foundation\\\\Auth\\\\User\\\";s:2:\\\"id\\\";i:1;s:9:\\\"relations\\\";a:0:{}s:10:\\\"connection\\\";s:6:\\\"sqlite\\\";s:15:\\\"collectionClass\\\";N;}s:8:\\\"referrer\\\";N;s:6:\\\"status\\\";E:33:\\\"Oxidize\\\\Fixtures\\\\OrderStatus:Paid\\\";s:8:\\\"\\u0000*\\u0000items\\\";a:1:{i:0;a:2:{s:3:\\\"sku\\\";s:12:\\\"TSHIRT-RED-M\\\";s:3:\\\"qty\\\";i:2;}}s:35:\\\"\\u0000Oxidize\\\\Fixtures\\\\SyncCustomer\\u0000note\\\";N;s:5:\\\"total\\\";d:52.48;s:4:\\\"gift\\\";b:0;s:5:\\\"queue\\\";s:25:\\\"oxidize-fixtures-php-jobs\\\";}\",\"batchId\":null},\"createdAt\":1796571165,\"id\":\"T6br6giL8USeCmDOzjYvz7hnUUq4qOmG\",\"attempts\":0,\"delay\":null}",
+            "payload": {
+                "uuid": "fa97e866-2cc0-4796-8db8-19dc5d65c537",
+                "displayName": "Oxidize\\Fixtures\\SyncCustomer",
+                "job": "Illuminate\\Queue\\CallQueuedHandler@call",
+                "maxTries": 3,
+                "maxExceptions": null,
+                "failOnTimeout": false,
+                "countCrashesAsExceptions": false,
+                "backoff": "5,10",
+                "timeout": 30,
+                "retryUntil": null,
+                "deleteWhenMissingModels": false,
+                "data": {
+                    "commandName": "Oxidize\\Fixtures\\SyncCustomer",
+                    "command": "O:29:\"Oxidize\\Fixtures\\SyncCustomer\":8:{s:4:\"user\";O:45:\"Illuminate\\Contracts\\Database\\ModelIdentifier\":5:{s:5:\"class\";s:31:\"Illuminate\\Foundation\\Auth\\User\";s:2:\"id\";i:1;s:9:\"relations\";a:0:{}s:10:\"connection\";s:6:\"sqlite\";s:15:\"collectionClass\";N;}s:8:\"referrer\";N;s:6:\"status\";E:33:\"Oxidize\\Fixtures\\OrderStatus:Paid\";s:8:\"\u0000*\u0000items\";a:1:{i:0;a:2:{s:3:\"sku\";s:12:\"TSHIRT-RED-M\";s:3:\"qty\";i:2;}}s:35:\"\u0000Oxidize\\Fixtures\\SyncCustomer\u0000note\";N;s:5:\"total\";d:52.48;s:4:\"gift\";b:0;s:5:\"queue\";s:25:\"oxidize-fixtures-php-jobs\";}",
+                    "batchId": null
+                },
+                "createdAt": 1796571165,
+                "id": "T6br6giL8USeCmDOzjYvz7hnUUq4qOmG",
+                "attempts": 0,
+                "delay": null
+            }
+        },
+        {
+            "case": "job-with-options",
+            "connection": "redis",
+            "class": "Oxidize\\Fixtures\\SyncCustomer",
+            "args": [
+                [
+                    "user",
+                    "int",
+                    1
+                ],
+                [
+                    "referrer",
+                    "int",
+                    1
+                ],
+                [
+                    "status",
+                    "case",
+                    "Pending"
+                ],
+                [
+                    "items",
+                    "json",
+                    {
+                        "gift_wrap": true,
+                        "lines": [
+                            1,
+                            2
+                        ]
+                    }
+                ],
+                [
+                    "note",
+                    "string",
+                    "Zażółć gęślą jaźń 🦀 https://shop.test/"
+                ],
+                [
+                    "total",
+                    "float",
+                    10.0
+                ],
+                [
+                    "gift",
+                    "bool",
+                    true
+                ]
+            ],
+            "options": {
+                "queue": "oxidize-fixtures-php-jobs-options",
+                "delay": 30,
+                "socket": null
+            },
+            "key": "laravel-database-queues:oxidize-fixtures-php-jobs-options:delayed",
+            "score": 1796571195,
+            "notify": null,
+            "raw": "{\"uuid\":\"456acc2a-aa67-408e-9081-cd0de457ec9a\",\"displayName\":\"Oxidize\\\\Fixtures\\\\SyncCustomer\",\"job\":\"Illuminate\\\\Queue\\\\CallQueuedHandler@call\",\"maxTries\":3,\"maxExceptions\":null,\"failOnTimeout\":false,\"countCrashesAsExceptions\":false,\"backoff\":\"5,10\",\"timeout\":30,\"retryUntil\":null,\"deleteWhenMissingModels\":false,\"data\":{\"commandName\":\"Oxidize\\\\Fixtures\\\\SyncCustomer\",\"command\":\"O:29:\\\"Oxidize\\\\Fixtures\\\\SyncCustomer\\\":9:{s:4:\\\"user\\\";O:45:\\\"Illuminate\\\\Contracts\\\\Database\\\\ModelIdentifier\\\":5:{s:5:\\\"class\\\";s:31:\\\"Illuminate\\\\Foundation\\\\Auth\\\\User\\\";s:2:\\\"id\\\";i:1;s:9:\\\"relations\\\";a:0:{}s:10:\\\"connection\\\";s:6:\\\"sqlite\\\";s:15:\\\"collectionClass\\\";N;}s:8:\\\"referrer\\\";O:45:\\\"Illuminate\\\\Contracts\\\\Database\\\\ModelIdentifier\\\":5:{s:5:\\\"class\\\";s:31:\\\"Illuminate\\\\Foundation\\\\Auth\\\\User\\\";s:2:\\\"id\\\";i:1;s:9:\\\"relations\\\";a:0:{}s:10:\\\"connection\\\";s:6:\\\"sqlite\\\";s:15:\\\"collectionClass\\\";N;}s:6:\\\"status\\\";E:36:\\\"Oxidize\\\\Fixtures\\\\OrderStatus:Pending\\\";s:8:\\\"\\u0000*\\u0000items\\\";a:2:{s:9:\\\"gift_wrap\\\";b:1;s:5:\\\"lines\\\";a:2:{i:0;i:1;i:1;i:2;}}s:35:\\\"\\u0000Oxidize\\\\Fixtures\\\\SyncCustomer\\u0000note\\\";s:50:\\\"Zażółć gęślą jaźń 🦀 https:\\/\\/shop.test\\/\\\";s:5:\\\"total\\\";d:10;s:4:\\\"gift\\\";b:1;s:5:\\\"queue\\\";s:33:\\\"oxidize-fixtures-php-jobs-options\\\";s:5:\\\"delay\\\";i:30;}\",\"batchId\":null},\"createdAt\":1796571165,\"id\":\"ZGrHZtkeEHf1Elq2Kb90wHGtSgnmHC9D\",\"attempts\":0,\"delay\":30}",
+            "payload": {
+                "uuid": "456acc2a-aa67-408e-9081-cd0de457ec9a",
+                "displayName": "Oxidize\\Fixtures\\SyncCustomer",
+                "job": "Illuminate\\Queue\\CallQueuedHandler@call",
+                "maxTries": 3,
+                "maxExceptions": null,
+                "failOnTimeout": false,
+                "countCrashesAsExceptions": false,
+                "backoff": "5,10",
+                "timeout": 30,
+                "retryUntil": null,
+                "deleteWhenMissingModels": false,
+                "data": {
+                    "commandName": "Oxidize\\Fixtures\\SyncCustomer",
+                    "command": "O:29:\"Oxidize\\Fixtures\\SyncCustomer\":9:{s:4:\"user\";O:45:\"Illuminate\\Contracts\\Database\\ModelIdentifier\":5:{s:5:\"class\";s:31:\"Illuminate\\Foundation\\Auth\\User\";s:2:\"id\";i:1;s:9:\"relations\";a:0:{}s:10:\"connection\";s:6:\"sqlite\";s:15:\"collectionClass\";N;}s:8:\"referrer\";O:45:\"Illuminate\\Contracts\\Database\\ModelIdentifier\":5:{s:5:\"class\";s:31:\"Illuminate\\Foundation\\Auth\\User\";s:2:\"id\";i:1;s:9:\"relations\";a:0:{}s:10:\"connection\";s:6:\"sqlite\";s:15:\"collectionClass\";N;}s:6:\"status\";E:36:\"Oxidize\\Fixtures\\OrderStatus:Pending\";s:8:\"\u0000*\u0000items\";a:2:{s:9:\"gift_wrap\";b:1;s:5:\"lines\";a:2:{i:0;i:1;i:1;i:2;}}s:35:\"\u0000Oxidize\\Fixtures\\SyncCustomer\u0000note\";s:50:\"Zażółć gęślą jaźń 🦀 https://shop.test/\";s:5:\"total\";d:10;s:4:\"gift\";b:1;s:5:\"queue\";s:33:\"oxidize-fixtures-php-jobs-options\";s:5:\"delay\";i:30;}",
+                    "batchId": null
+                },
+                "createdAt": 1796571165,
+                "id": "ZGrHZtkeEHf1Elq2Kb90wHGtSgnmHC9D",
+                "attempts": 0,
+                "delay": 30
+            }
+        },
+        {
+            "case": "broadcast",
+            "connection": "redis",
+            "class": "Oxidize\\Fixtures\\WalletBalanceUpdated",
+            "args": [
+                [
+                    "userId",
+                    "int",
+                    42
+                ],
+                [
+                    "balance",
+                    "int",
+                    1500
+                ],
+                [
+                    "delta",
+                    "int",
+                    -100
+                ],
+                [
+                    "reason",
+                    "string",
+                    "entry_fee"
+                ]
+            ],
+            "options": {
+                "queue": null,
+                "delay": null,
+                "socket": null
+            },
+            "key": "laravel-database-queues:oxidize-fixtures-broadcast",
+            "score": null,
+            "notify": [
+                "1"
+            ],
+            "raw": "{\"uuid\":\"2cb12bf5-ce0d-41dd-bbdc-f5abfb510b48\",\"displayName\":\"Oxidize\\\\Fixtures\\\\WalletBalanceUpdated\",\"job\":\"Illuminate\\\\Queue\\\\CallQueuedHandler@call\",\"maxTries\":5,\"maxExceptions\":null,\"failOnTimeout\":false,\"countCrashesAsExceptions\":false,\"backoff\":null,\"timeout\":null,\"retryUntil\":null,\"deleteWhenMissingModels\":true,\"data\":{\"commandName\":\"Illuminate\\\\Broadcasting\\\\BroadcastEvent\",\"command\":\"O:38:\\\"Illuminate\\\\Broadcasting\\\\BroadcastEvent\\\":19:{s:5:\\\"event\\\";O:37:\\\"Oxidize\\\\Fixtures\\\\WalletBalanceUpdated\\\":4:{s:6:\\\"userId\\\";i:42;s:7:\\\"balance\\\";i:1500;s:5:\\\"delta\\\";i:-100;s:6:\\\"reason\\\";s:9:\\\"entry_fee\\\";}s:5:\\\"tries\\\";i:5;s:7:\\\"timeout\\\";N;s:7:\\\"backoff\\\";N;s:13:\\\"maxExceptions\\\";N;s:23:\\\"deleteWhenMissingModels\\\";b:1;s:10:\\\"connection\\\";N;s:5:\\\"queue\\\";N;s:12:\\\"messageGroup\\\";N;s:12:\\\"deduplicator\\\";N;s:13:\\\"debounceOwner\\\";s:0:\\\"\\\";s:15:\\\"uniqueLockOwner\\\";s:0:\\\"\\\";s:5:\\\"delay\\\";N;s:11:\\\"afterCommit\\\";N;s:10:\\\"middleware\\\";a:0:{}s:7:\\\"chained\\\";a:0:{}s:15:\\\"chainConnection\\\";N;s:10:\\\"chainQueue\\\";N;s:19:\\\"chainCatchCallbacks\\\";N;}\",\"batchId\":null},\"createdAt\":1796571165,\"id\":\"zi6Bfn5Ez33C0aPrpVfSbtpRVfkQcxDB\",\"attempts\":0,\"delay\":null}",
+            "payload": {
+                "uuid": "2cb12bf5-ce0d-41dd-bbdc-f5abfb510b48",
+                "displayName": "Oxidize\\Fixtures\\WalletBalanceUpdated",
+                "job": "Illuminate\\Queue\\CallQueuedHandler@call",
+                "maxTries": 5,
+                "maxExceptions": null,
+                "failOnTimeout": false,
+                "countCrashesAsExceptions": false,
+                "backoff": null,
+                "timeout": null,
+                "retryUntil": null,
+                "deleteWhenMissingModels": true,
+                "data": {
+                    "commandName": "Illuminate\\Broadcasting\\BroadcastEvent",
+                    "command": "O:38:\"Illuminate\\Broadcasting\\BroadcastEvent\":19:{s:5:\"event\";O:37:\"Oxidize\\Fixtures\\WalletBalanceUpdated\":4:{s:6:\"userId\";i:42;s:7:\"balance\";i:1500;s:5:\"delta\";i:-100;s:6:\"reason\";s:9:\"entry_fee\";}s:5:\"tries\";i:5;s:7:\"timeout\";N;s:7:\"backoff\";N;s:13:\"maxExceptions\";N;s:23:\"deleteWhenMissingModels\";b:1;s:10:\"connection\";N;s:5:\"queue\";N;s:12:\"messageGroup\";N;s:12:\"deduplicator\";N;s:13:\"debounceOwner\";s:0:\"\";s:15:\"uniqueLockOwner\";s:0:\"\";s:5:\"delay\";N;s:11:\"afterCommit\";N;s:10:\"middleware\";a:0:{}s:7:\"chained\";a:0:{}s:15:\"chainConnection\";N;s:10:\"chainQueue\";N;s:19:\"chainCatchCallbacks\";N;}",
+                    "batchId": null
+                },
+                "createdAt": 1796571165,
+                "id": "zi6Bfn5Ez33C0aPrpVfSbtpRVfkQcxDB",
+                "attempts": 0,
+                "delay": null
+            }
+        },
+        {
+            "case": "broadcast-to-others",
+            "connection": "redis",
+            "class": "Oxidize\\Fixtures\\WalletBalanceUpdated",
+            "args": [
+                [
+                    "userId",
+                    "int",
+                    42
+                ],
+                [
+                    "balance",
+                    "int",
+                    1400
+                ],
+                [
+                    "delta",
+                    "int",
+                    -100
+                ],
+                [
+                    "reason",
+                    "string",
+                    "entry_fee"
+                ]
+            ],
+            "options": {
+                "queue": null,
+                "delay": null,
+                "socket": "1234.5678"
+            },
+            "key": "laravel-database-queues:oxidize-fixtures-broadcast",
+            "score": null,
+            "notify": [
+                "1",
+                "1"
+            ],
+            "raw": "{\"uuid\":\"0e3aebcc-75c3-4c2c-809a-58b4bebf0d0f\",\"displayName\":\"Oxidize\\\\Fixtures\\\\WalletBalanceUpdated\",\"job\":\"Illuminate\\\\Queue\\\\CallQueuedHandler@call\",\"maxTries\":5,\"maxExceptions\":null,\"failOnTimeout\":false,\"countCrashesAsExceptions\":false,\"backoff\":null,\"timeout\":null,\"retryUntil\":null,\"deleteWhenMissingModels\":true,\"data\":{\"commandName\":\"Illuminate\\\\Broadcasting\\\\BroadcastEvent\",\"command\":\"O:38:\\\"Illuminate\\\\Broadcasting\\\\BroadcastEvent\\\":19:{s:5:\\\"event\\\";O:37:\\\"Oxidize\\\\Fixtures\\\\WalletBalanceUpdated\\\":5:{s:6:\\\"userId\\\";i:42;s:7:\\\"balance\\\";i:1400;s:5:\\\"delta\\\";i:-100;s:6:\\\"reason\\\";s:9:\\\"entry_fee\\\";s:6:\\\"socket\\\";s:9:\\\"1234.5678\\\";}s:5:\\\"tries\\\";i:5;s:7:\\\"timeout\\\";N;s:7:\\\"backoff\\\";N;s:13:\\\"maxExceptions\\\";N;s:23:\\\"deleteWhenMissingModels\\\";b:1;s:10:\\\"connection\\\";N;s:5:\\\"queue\\\";N;s:12:\\\"messageGroup\\\";N;s:12:\\\"deduplicator\\\";N;s:13:\\\"debounceOwner\\\";s:0:\\\"\\\";s:15:\\\"uniqueLockOwner\\\";s:0:\\\"\\\";s:5:\\\"delay\\\";N;s:11:\\\"afterCommit\\\";N;s:10:\\\"middleware\\\";a:0:{}s:7:\\\"chained\\\";a:0:{}s:15:\\\"chainConnection\\\";N;s:10:\\\"chainQueue\\\";N;s:19:\\\"chainCatchCallbacks\\\";N;}\",\"batchId\":null},\"createdAt\":1796571165,\"id\":\"YuPnKIJP7cSrUY8jAonK2raCR4WR0jx3\",\"attempts\":0,\"delay\":null}",
+            "payload": {
+                "uuid": "0e3aebcc-75c3-4c2c-809a-58b4bebf0d0f",
+                "displayName": "Oxidize\\Fixtures\\WalletBalanceUpdated",
+                "job": "Illuminate\\Queue\\CallQueuedHandler@call",
+                "maxTries": 5,
+                "maxExceptions": null,
+                "failOnTimeout": false,
+                "countCrashesAsExceptions": false,
+                "backoff": null,
+                "timeout": null,
+                "retryUntil": null,
+                "deleteWhenMissingModels": true,
+                "data": {
+                    "commandName": "Illuminate\\Broadcasting\\BroadcastEvent",
+                    "command": "O:38:\"Illuminate\\Broadcasting\\BroadcastEvent\":19:{s:5:\"event\";O:37:\"Oxidize\\Fixtures\\WalletBalanceUpdated\":5:{s:6:\"userId\";i:42;s:7:\"balance\";i:1400;s:5:\"delta\";i:-100;s:6:\"reason\";s:9:\"entry_fee\";s:6:\"socket\";s:9:\"1234.5678\";}s:5:\"tries\";i:5;s:7:\"timeout\";N;s:7:\"backoff\";N;s:13:\"maxExceptions\";N;s:23:\"deleteWhenMissingModels\";b:1;s:10:\"connection\";N;s:5:\"queue\";N;s:12:\"messageGroup\";N;s:12:\"deduplicator\";N;s:13:\"debounceOwner\";s:0:\"\";s:15:\"uniqueLockOwner\";s:0:\"\";s:5:\"delay\";N;s:11:\"afterCommit\";N;s:10:\"middleware\";a:0:{}s:7:\"chained\";a:0:{}s:15:\"chainConnection\";N;s:10:\"chainQueue\";N;s:19:\"chainCatchCallbacks\";N;}",
+                    "batchId": null
+                },
+                "createdAt": 1796571165,
+                "id": "YuPnKIJP7cSrUY8jAonK2raCR4WR0jx3",
+                "attempts": 0,
+                "delay": null
+            }
+        }
+    ]
+}

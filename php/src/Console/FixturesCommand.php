@@ -32,6 +32,9 @@ use Laravel\Horizon\HorizonServiceProvider;
 use Oxidize\Fixtures\OrderStatus;
 use Oxidize\Jobs\HandleRustMessage;
 use Oxidize\Fixtures\ProcessOrder;
+use Oxidize\Fixtures\SyncCustomer;
+use Oxidize\Fixtures\WalletBalanceUpdated;
+use Oxidize\PhpJobs;
 use ReflectionClass;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
@@ -74,6 +77,9 @@ class FixturesCommand extends Command
 
     private array $fixtures = [];
 
+    /** phpJobFixtures()' cases, which horizonFixtures() queues again with Horizon. */
+    private array $phpJobCases = [];
+
     private array $redisKeys = [];
 
     public function handle(): int
@@ -110,6 +116,7 @@ class FixturesCommand extends Command
             $this->sessionFixtures($user, $sessionFiles);
             $this->queueFixtures($user);
             $this->rustMessageFixtures();
+            $this->phpJobFixtures($user);
             $this->redisKeyFixtures();
             $this->cacheFixtures();
             $this->lockFixtures();
@@ -709,6 +716,109 @@ class FixturesCommand extends Command
         }
     }
 
+    /**
+     * Existing PHP classes queued by PHP itself, with the description `oxidize:jobs` generates
+     * for each: a job with models, an enum, an array and private properties, and a broadcast
+     * event. Rust rebuilds every push from the description and the same arguments. The default
+     * queue connection is switched instead of calling onConnection(), which would set the job's
+     * `connection` property.
+     */
+    private function phpJobFixtures(Model $user): void
+    {
+        $jobs = app(PhpJobs::class);
+        $default = config('queue.default');
+        // SyncCustomer's properties are typed with this class, so the model has to be one: a
+        // ModelIdentifier records the model's own class...
+        $user = \Illuminate\Foundation\Auth\User::query()->findOrFail($user->getKey());
+        $queue = self::QUEUE.'-php-jobs';
+        $cases = [
+            'job' => fn () => [
+                'class' => SyncCustomer::class,
+                'args' => [
+                    ['user', 'int', $user->getKey()],
+                    ['referrer', 'null', null],
+                    ['status', 'case', 'Paid'],
+                    ['items', 'json', [['sku' => 'TSHIRT-RED-M', 'qty' => 2]]],
+                    ['note', 'null', null],
+                    ['total', 'float', 52.48],
+                    ['gift', 'bool', false],
+                ],
+                'options' => ['queue' => $queue, 'delay' => null, 'socket' => null],
+                'dispatch' => fn () => Bus::dispatch((new SyncCustomer($user, null, OrderStatus::Paid, [['sku' => 'TSHIRT-RED-M', 'qty' => 2]], null, 52.48, false))->onQueue($queue)),
+            ],
+            'job-with-options' => fn () => [
+                'class' => SyncCustomer::class,
+                'args' => [
+                    ['user', 'int', $user->getKey()],
+                    ['referrer', 'int', $user->getKey()],
+                    ['status', 'case', 'Pending'],
+                    ['items', 'json', ['gift_wrap' => true, 'lines' => [1, 2]]],
+                    ['note', 'string', 'Zażółć gęślą jaźń 🦀 https://shop.test/'],
+                    ['total', 'float', 10.0],
+                    ['gift', 'bool', true],
+                ],
+                'options' => ['queue' => $queue.'-options', 'delay' => 30, 'socket' => null],
+                'dispatch' => fn () => Bus::dispatch((new SyncCustomer($user, $user, OrderStatus::Pending, ['gift_wrap' => true, 'lines' => [1, 2]], 'Zażółć gęślą jaźń 🦀 https://shop.test/', 10.0, true))->onQueue($queue.'-options')->delay(30)),
+            ],
+            'broadcast' => fn () => [
+                'class' => WalletBalanceUpdated::class,
+                'args' => [['userId', 'int', 42], ['balance', 'int', 1500], ['delta', 'int', -100], ['reason', 'string', 'entry_fee']],
+                'options' => ['queue' => null, 'delay' => null, 'socket' => null],
+                'dispatch' => fn () => broadcast(new WalletBalanceUpdated(42, 1500, -100, 'entry_fee')),
+            ],
+            'broadcast-to-others' => fn () => [
+                'class' => WalletBalanceUpdated::class,
+                'args' => [['userId', 'int', 42], ['balance', 'int', 1400], ['delta', 'int', -100], ['reason', 'string', 'entry_fee']],
+                'options' => ['queue' => null, 'delay' => null, 'socket' => '1234.5678'],
+                'dispatch' => function () {
+                    $event = new WalletBalanceUpdated(42, 1400, -100, 'entry_fee');
+                    // What toOthers() sets from the X-Socket-ID header...
+                    $event->socket = '1234.5678';
+                    broadcast($event);
+                },
+            ],
+        ];
+
+        $this->phpJobCases = $cases;
+        $specs = [];
+        $captured = [];
+        try {
+            foreach (['database', 'redis'] as $connection) {
+                config()->set('queue.default', $connection);
+
+                foreach ($cases as $name => $case) {
+                    $case = $case();
+                    $specs[$case['class']] ??= json_encode($jobs->describe($case['class']), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+                    $pushQueue = $case['options']['queue'] ?? 'oxidize-fixtures-broadcast';
+
+                    // The broadcast's PendingBroadcast dispatches when it goes out of scope...
+                    $result = ($case['dispatch'])();
+                    unset($result);
+
+                    $captured[] = ['case' => $name, 'connection' => $connection, 'class' => $case['class'], 'args' => $case['args'], 'options' => $case['options']]
+                        + ($connection === 'database'
+                            ? $this->databaseJob($pushQueue)
+                            : $this->redisJob($pushQueue, $case['options']['delay'] !== null));
+                }
+            }
+        } finally {
+            config()->set('queue.default', $default);
+        }
+
+        $this->fixtures['queue/php-jobs.json'] = [
+            'sources' => [
+                'php/src/PhpJobs.php (describe: what oxidize:jobs embeds in the generated module)',
+                'Illuminate/Bus/Dispatcher.php (dispatchToQueue, pushCommandToQueue)',
+                'Illuminate/Broadcasting/BroadcastManager.php (queue), Illuminate/Broadcasting/BroadcastEvent.php',
+                'Illuminate/Queue/Queue.php (createPayload, createObjectPayload)',
+                'Illuminate/Queue/SerializesModels.php, Illuminate/Queue/SerializesAndRestoresModelIdentifiers.php',
+            ],
+            'database_default' => config('database.default'),
+            'specs' => $specs,
+            'cases' => $captured,
+        ];
+    }
+
     /** The message both rustMessageFixtures() and horizonFixtures() queue. */
     private function rustMessage(): array
     {
@@ -791,6 +901,27 @@ class FixturesCommand extends Command
             ];
         }
 
+        // Existing PHP classes with Horizon: the type, and the tags of the models they carry...
+        $phpJobs = [];
+        $default = config('queue.default');
+        config()->set('queue.default', 'redis');
+        try {
+            foreach (['job', 'broadcast'] as $name) {
+                if (! isset($this->phpJobCases[$name])) {
+                    continue;
+                }
+                $case = ($this->phpJobCases[$name])();
+                $result = ($case['dispatch'])();
+                unset($result);
+
+                $pushed = $this->redisJob($case['options']['queue'] ?? 'oxidize-fixtures-broadcast', false);
+                $this->redisKeys[] = [$horizon, (string) $horizon->getOption(\Redis::OPT_PREFIX).$pushed['payload']['id']];
+                $phpJobs[] = ['case' => $name, 'class' => $case['class'], 'args' => $case['args'], 'options' => $case['options']] + $pushed;
+            }
+        } finally {
+            config()->set('queue.default', $default);
+        }
+
         $this->fixtures['queue/horizon.json'] = [
             'sources' => [
                 'laravel/horizon src/RedisQueue.php (push, pushRaw, later, createPayloadArray, event)',
@@ -805,6 +936,7 @@ class FixturesCommand extends Command
             ],
             'message' => $this->rustMessage(),
             'cases' => $captured,
+            'php_jobs' => $phpJobs,
         ];
     }
 
@@ -827,7 +959,8 @@ class FixturesCommand extends Command
             ? ['key' => $key.':delayed', 'entries' => $client->zRange($key.':delayed', 0, -1, ['withscores' => true])]
             : ['key' => $key, 'entries' => $client->lRange($key, 0, -1), 'notify' => $client->lRange($key.':notify', 0, -1)]);
 
-        $payload = $delayed ? array_key_first($raw['entries']) : $raw['entries'][0];
+        // The last one pushed, when several jobs share the queue...
+        $payload = $delayed ? array_key_last($raw['entries']) : $raw['entries'][array_key_last($raw['entries'])];
 
         return [
             'key' => $raw['key'],
