@@ -903,10 +903,6 @@ class FixturesCommand extends Command
         ];
     }
 
-    /**
-     * The keys and values ThrottleRequests writes through RateLimiter, for a guest, a user, a
-     * key prefix and a named limiter, on the redis and database stores.
-     */
     /** What Cache::lock() writes on the redis and database stores. */
     private function lockFixtures(): void
     {
@@ -1000,6 +996,10 @@ class FixturesCommand extends Command
         ];
     }
 
+    /**
+     * The keys and values ThrottleRequests writes through RateLimiter, for a guest, a user, a
+     * key prefix and a named limiter, on the redis and database stores.
+     */
     private function rateLimiterFixtures(Model $user): void
     {
         $stores = [];
