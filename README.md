@@ -31,9 +31,9 @@ Oxidize connects an existing PHP Laravel application to a Laravel for Rust app o
 - **No settings to copy.** The PHP app's resolved config goes into a manifest the Rust app reads. Secrets stay in the environment variables you already use.
 - **Read PHP sessions.** Use database, Redis, file, or cookie sessions, in PHP serialization or JSON. Rust reads them by default and changes them only when you opt in.
 - **Reuse authentication and CSRF.** Resolve the same user in Rust, accept the Sanctum API tokens PHP issued, and verify form tokens issued by PHP.
-- **Share the cache and rate limits.** Read and write the PHP cache with PHP's keys, and count requests to both apps against the same `throttle` limits.
+- **Share the cache, locks and rate limits.** Read and write the PHP cache with PHP's keys, take the same `Cache::lock()` locks, and count requests to both apps against the same `throttle` limits.
 - **Compare before you switch.** The `oxidize.shadow` middleware copies a PHP route's traffic to Rust and reports which answers differ, so you see a route match before the proxy sends it to Rust.
-- **Send jobs both ways.** Move messages between PHP and Rust over a database or Redis. Existing PHP workers can handle jobs sent from Rust.
+- **Send jobs both ways.** Move messages between PHP and Rust over a database or Redis. Queue your existing PHP jobs and broadcast events from Rust with builders `oxidize:jobs` generates, and see them in Horizon.
 - **Generate the proxy rules.** `oxidize:proxy` turns the Rust app's routes into Nginx, Caddy or Traefik configuration, and `oxidize:doctor` checks the whole setup and prints a fix for each problem.
 
 ## Quick start
@@ -73,7 +73,7 @@ php artisan boost:install
 Docker Compose runs the PHP and Rust apps with MySQL, Redis, Mailpit, and Caddy.
 
 ```sh
-git clone --branch v0.3.0 --depth 1 https://github.com/jakub-lipinski/oxidize-for-laravel.git
+git clone --branch v0.4.0 --depth 1 https://github.com/jakub-lipinski/oxidize-for-laravel.git
 cd oxidize-for-laravel/examples
 docker compose up
 ```
@@ -96,11 +96,11 @@ composer install
 composer test
 ```
 
-The workspace passed **115 Rust tests**. The PHP package passed **69 tests per combination** across PHP 8.3 and 8.4 with Laravel 11, 12, and 13. Service-backed tests cover shared sessions, both queue directions, and a cache entry, rate limit and Sanctum token shared by both apps, and CI checks the generated demo models against MySQL. Five gate scripts in `scripts/gates/` test the installer, the manifest, `oxidize:dev`, the generated proxy configs and the doctor on a fresh Laravel 13 app, on Linux, macOS and Windows. Keep Redis running when running the PHP tests locally. [Wire-format coverage](https://github.com/jakub-lipinski/oxidize-for-laravel/blob/main/SECURITY.md#wire-format-test-coverage) · [CI workflow](https://github.com/jakub-lipinski/oxidize-for-laravel/actions/workflows/ci.yml)
+The workspace passed **127 Rust tests**. The PHP package passed **85 tests per combination** across PHP 8.3 and 8.4 with Laravel 11, 12, and 13. Service-backed tests cover shared sessions, both queue directions with Horizon, existing PHP jobs and broadcasts queued from Rust, and a cache entry, lock, rate limit and Sanctum token shared by both apps, and CI checks the generated demo models against MySQL. Five gate scripts in `scripts/gates/` test the installer, the manifest, `oxidize:dev`, the generated proxy configs and the doctor on a fresh Laravel 13 app, on Linux, macOS and Windows. Keep Redis running when running the PHP tests locally. [Wire-format coverage](https://github.com/jakub-lipinski/oxidize-for-laravel/blob/main/SECURITY.md#wire-format-test-coverage) · [CI workflow](https://github.com/jakub-lipinski/oxidize-for-laravel/actions/workflows/ci.yml)
 
 ## Compatibility and docs
 
-| | Supported in 0.3.0 |
+| | Supported in 0.4.0 |
 | --- | --- |
 | PHP application | Laravel 11–13, with each version's PHP requirements |
 | Rust application | Rust 1.99+, Laravel for Rust 0.2.x, and the Laravel CLI for Rust |

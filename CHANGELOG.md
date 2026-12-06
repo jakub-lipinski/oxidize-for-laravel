@@ -2,7 +2,9 @@
 
 The Composer package `jakub-lipinski/oxidize-for-laravel` and the crate `oxidize-laravel` are released together with the same version number.
 
-## Unreleased
+## 0.4.0 (2026-12-06)
+
+Rust can now queue the jobs and broadcast events a PHP app already has, take the same cache locks as PHP, and show its jobs in Horizon. Thanks to @AbdullahGhanem, who proposed all three in #1 and contributed the locks and Horizon support.
 
 ### Added
 
