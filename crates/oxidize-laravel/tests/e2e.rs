@@ -13,12 +13,18 @@
 //!   Sanctum token and took a cache lock. Rust reads the value and caches one for PHP, counts
 //!   two hits against the same limit, authenticates with the token, can't take or release PHP's
 //!   lock without its owner, and takes a lock for PHP to find held.
+//! - `to-php`: Rust queues messages for PHP's `HandleRustMessage`.
+//! - `php-jobs`: Rust queues the shop's own `App\Jobs\ConfirmOrder` and `App\Events\OrderShipped`
+//!   through the builders `php artisan oxidize:jobs` generated in `tests/e2e_jobs/`.
 //!
 //! Run it through the script, not on its own.
 
 #![cfg(feature = "database-sqlite")]
 
 mod common;
+
+#[path = "e2e_jobs/mod.rs"]
+mod e2e_jobs;
 
 use common::json_eq;
 use common::user::User;
@@ -163,6 +169,9 @@ async fn follows_the_php_app(app: Application) {
     if mode == "to-php" {
         return to_php().await;
     }
+    if mode == "php-jobs" {
+        return php_jobs().await;
+    }
     if mode == "shared-state" {
         return shared_state(&app).await;
     }
@@ -177,6 +186,26 @@ async fn follows_the_php_app(app: Application) {
         "signed-out" => signed_out(&app, &driver, &cookies).await,
         mode => panic!("unknown E2E_MODE {mode}"),
     }
+}
+
+/// The shop's own job and broadcast event, queued for PHP's worker as PHP would queue them.
+async fn php_jobs() {
+    use e2e_jobs::confirm_order::ConfirmOrder;
+    use e2e_jobs::order_shipped::OrderShipped;
+
+    let user: i64 = required("E2E_USER_ID").parse().unwrap();
+
+    ConfirmOrder::new(user, 77, json!([{ "sku": "MUG-CRAB", "qty": 1 }]))
+        .dispatch()
+        .await
+        .unwrap();
+    OrderShipped::new(77, "DHL")
+        .to_others("1234.5678")
+        .dispatch()
+        .await
+        .unwrap();
+
+    println!("Rust queued ConfirmOrder and OrderShipped for the PHP worker");
 }
 
 /// The PHP cache, a rate limit and a Sanctum token, shared with the PHP app.

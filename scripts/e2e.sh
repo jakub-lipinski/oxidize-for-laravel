@@ -276,6 +276,46 @@ for transport in "${transports[@]}"; do
     php_assert "$state" '$json["messages_left"] === 0' "no messages left behind"
 done
 
+# Existing PHP classes queued from Rust through the builders `oxidize:jobs` generated: the
+# committed modules must match what the command generates now, and PHP's own worker must run
+# what Rust queued (the job restores its model, the broadcast goes to the log broadcaster).
+log "generated PHP job builders are up to date"
+(cd "$shop" && env "${php_env[@]}" php artisan oxidize:jobs 'Oxidize\Fixtures\SyncCustomer' 'Oxidize\Fixtures\WalletBalanceUpdated' \
+    --path="$root/crates/oxidize-laravel/tests/php_jobs" --check >/dev/null)
+(cd "$shop" && env "${php_env[@]}" php artisan oxidize:jobs 'App\Jobs\ConfirmOrder' 'App\Events\OrderShipped' \
+    --path="$root/crates/oxidize-laravel/tests/e2e_jobs" --check >/dev/null)
+for transport in "${transports[@]}"; do
+    log "PHP jobs over $transport: Rust → PHP"
+    user_id=$(cd "$shop" && env "${php_env[@]}" php artisan tinker --execute '
+        foreach (["order_confirmations", "failed_jobs"] as $table) {
+            Illuminate\Support\Facades\DB::table($table)->delete();
+        }
+        echo App\Models\User::forceCreate(["name" => "Jobs", "email" => "jobs-'"$transport"'-".Illuminate\Support\Str::random(6)."@example.com", "password" => bcrypt("password")])->id;')
+    (cd "$root" && env \
+        E2E_MODE=php-jobs \
+        E2E_USER_ID="$user_id" \
+        OXIDIZE_PHP_QUEUE_CONNECTION="$transport" \
+        OXIDIZE_DB_CONNECTION="${database_env[0]#DB_CONNECTION=}" \
+        OXIDIZE_SESSION_DRIVER=cookie \
+        OXIDIZE_APP_KEY="$app_key" \
+        OXIDIZE_APP_NAME="$app_name" \
+        OXIDIZE_REDIS_HOST="$redis_host" \
+        OXIDIZE_REDIS_PORT="$redis_port" \
+        DATABASE_URL="$database_url" \
+        cargo test -p oxidize-laravel --features "$features" --test e2e --quiet -- --ignored --nocapture)
+    (cd "$shop" && env "${php_env[@]}" "QUEUE_CONNECTION=$transport" BROADCAST_CONNECTION=log LOG_CHANNEL=null \
+        php artisan queue:work --stop-when-empty --sleep=0 --tries=1 2>/dev/null)
+    (cd "$shop" && env "${php_env[@]}" php artisan tinker --execute '
+        echo json_encode([
+            "confirmations" => Illuminate\Support\Facades\DB::table("order_confirmations")->where("order_id", 77)->pluck("email")->all(),
+            "email" => App\Models\User::find('"$user_id"')->email,
+            "failed" => Illuminate\Support\Facades\DB::table("failed_jobs")->count(),
+            "left" => Illuminate\Support\Facades\Queue::connection("'"$transport"'")->size("default"),
+        ]);') >"$work/php-jobs-$transport.json"
+    php_assert "$work/php-jobs-$transport.json" '$json["confirmations"] === [$json["email"]]' "PHP ran ConfirmOrder with the user Rust named"
+    php_assert "$work/php-jobs-$transport.json" '$json["failed"] === 0 && $json["left"] === 0' "PHP ran OrderShipped too, and nothing failed or was left"
+done
+
 # Horizon: with Horizon on, Rust's pushes show up on its dashboard as pending jobs, and Horizon's
 # own worker events then mark them completed or failed.
 log "queue over redis with Horizon: Rust → PHP"
