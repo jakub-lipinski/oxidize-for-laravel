@@ -19,6 +19,17 @@ dataset('starter web routes', [
                 .without_middleware::<PreventRequestForgery>();
         }
         RUST],
+    '0.3.0' => [<<<'RUST'
+        use laravel::prelude::*;
+
+        use crate::http::handlers::welcome;
+
+        pub fn routes(route: &mut Router) {
+            route.get("/", welcome::show);
+
+            route.fallback(async || laravel::abort(404));
+        }
+        RUST],
 ]);
 
 it('replaces the starter 404 fallback with the front door', function (string $web) {
@@ -36,7 +47,7 @@ it('replaces the starter 404 fallback with the front door', function (string $we
             ->not->toContain('PreventRequestForgery')
             ->toContain("    // Requests no route here matches go to the PHP app in front-door mode (php artisan\n    // oxidize:dev)")
             ->toContain('route.get("/oxidize/whoami", oxidize::whoami);')
-            ->toContain('use crate::http::handlers::oxidize;');
+            ->toMatch('/^use crate::http::handlers::(oxidize|\{[^}]*\boxidize\});$/m');
 
         expect(runInstallStep('scaffoldRoutes', $rust))->toBe([])
             ->and(file_get_contents($rust.'/src/routes/web.rs'))->toBe($source);
