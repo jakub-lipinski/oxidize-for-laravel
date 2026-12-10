@@ -36,9 +36,14 @@ http:
   services:
     oxidize-rust:
       loadBalancer:
+        serversTransport: oxidize-rust
         servers:
           - url: "http://rust:8000"
     oxidize-php:
       loadBalancer:
         servers:
           - url: "http://php:8080"
+  serversTransports:
+    oxidize-rust:
+      forwardingTimeouts:
+        idleConnTimeout: 60s

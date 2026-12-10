@@ -4,7 +4,12 @@
 	@rust path /search /search/*
 
 	handle @rust {
-		reverse_proxy {$RUST_UPSTREAM:rust:8000}
+		# Rust closes connections idle for 75 seconds, Caddy keeps them for 2 minutes.
+		reverse_proxy {$RUST_UPSTREAM:rust:8000} {
+			transport http {
+				keepalive 60s
+			}
+		}
 	}
 
 	handle {

@@ -25,7 +25,11 @@ shop.test {
 		path_regexp rust ^(?:/|/api/search/?|/api/search/suggestions/?|/archive(?:/[^/]+(?:/[^/]+)?)?/?|/blog/[^/]+/?|/files/.+|/search/?|/search/[^/]+/quote/?|/search/[^/]+/?|/users/user-[^/]+/?|/v1\.0/price\+tax/?|/\{draft\}/?)$
 	}
 	handle @rust {
-		reverse_proxy 127.0.0.1:8000
+		reverse_proxy 127.0.0.1:8000 {
+			transport http {
+				keepalive 60s
+			}
+		}
 	}
 
 	@rust_1 {
@@ -33,7 +37,11 @@ shop.test {
 		path_regexp rust ^(?:/dashboard/?)$
 	}
 	handle @rust_1 {
-		reverse_proxy 127.0.0.1:8000
+		reverse_proxy 127.0.0.1:8000 {
+			transport http {
+				keepalive 60s
+			}
+		}
 	}
 
 	handle {

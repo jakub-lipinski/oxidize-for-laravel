@@ -266,7 +266,11 @@ class ProxyConfig
                 $out .= "\t\theader_regexp host Host ".self::hostRegex($domain)."\n";
             }
             $out .= "\t\tpath_regexp rust ^(?:$alternation)$\n\t}\n";
-            $out .= "\thandle $matcher {\n\t\treverse_proxy ".self::caddyUpstream($this->rustUpstream)."\n\t}\n\n";
+            // Laravel for Rust closes connections idle for 75 seconds (SERVER_IDLE_TIMEOUT). Caddy keeps
+            // them for 2 minutes, so a request could go out on a connection Rust is closing and fail
+            // with a 502. Nginx's upstream keepalive_timeout is already 60 seconds.
+            $out .= "\thandle $matcher {\n\t\treverse_proxy ".self::caddyUpstream($this->rustUpstream)." {\n"
+                ."\t\t\ttransport http {\n\t\t\t\tkeepalive 60s\n\t\t\t}\n\t\t}\n\t}\n\n";
         }
 
         [$phpKind, $php] = self::phpUpstream($this->phpUpstream);
@@ -306,8 +310,11 @@ class ProxyConfig
         }
         $out .= "    oxidize-php:\n      rule: \"PathPrefix(`/`)\"\n      priority: 1\n      service: oxidize-php\n";
         $out .= "  services:\n";
-        $out .= "    oxidize-rust:\n      loadBalancer:\n        servers:\n          - url: \"{$this->rustUpstream}\"\n";
+        $out .= "    oxidize-rust:\n      loadBalancer:\n        serversTransport: oxidize-rust\n        servers:\n          - url: \"{$this->rustUpstream}\"\n";
         $out .= "    oxidize-php:\n      loadBalancer:\n        servers:\n          - url: \"$php\"\n";
+        // Laravel for Rust closes connections idle for 75 seconds (SERVER_IDLE_TIMEOUT). Traefik keeps
+        // them for 90, so a request could go out on a connection Rust is closing and fail with a 502.
+        $out .= "  serversTransports:\n    oxidize-rust:\n      forwardingTimeouts:\n        idleConnTimeout: 60s\n";
 
         return $out;
     }
