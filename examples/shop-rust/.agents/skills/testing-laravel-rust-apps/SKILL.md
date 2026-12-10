@@ -5,7 +5,7 @@ description: Writes straightforward, high-signal tests for Laravel for Rust appl
 
 # Testing Laravel for Rust Applications
 
-Consult `<docs>/testing.md` (found via `.agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh`) and the `# Testing` section of any subsystem guide (`queues.md`, `mail.md`, `events.md`, `notifications.md`, `http-client.md`, `filesystem.md`) for exact assertion methods.
+Consult `<docs>/testing.md` (found via `node .agents/skills/writing-laravel-rust-apps/scripts/docs-path.mjs`) and the `# Testing` section of any subsystem guide (`queues.md`, `mail.md`, `events.md`, `notifications.md`, `http-client.md`, `filesystem.md`) for exact assertion methods.
 
 ## Core Testing Philosophy
 
@@ -42,8 +42,8 @@ async fn users_can_create_a_post(app: Application) -> laravel::Result<()> {
     let queue = queue::fake();
     let mail = mail::fake();
 
-    app.acting_as(&user)
-        .post("/posts")
+    app.post("/posts")
+        .acting_as(&user)
         .form([
             ("title", "Hello World"),
             ("body", "First post body."),
@@ -69,7 +69,7 @@ async fn users_can_create_a_post(app: Application) -> laravel::Result<()> {
 - Route URLs: `route!(posts::show, &post)?` and `.assert_redirect_to(route!(posts::index)?)` (available via `laravel::testing::prelude::*`, avoiding hardcoded path strings).
 - Web / Inertia forms: `.form([("key", "value")])` (validation failures redirect back with session errors).
 - JSON APIs: `.json(json!({ ... }))` (sets `Accept: application/json`).
-- Auth: `app.acting_as(&user)` for session auth; `.token("...")` for bearer tokens.
+- Auth: `.acting_as(&user)` for session auth; `.token("...")` for bearer tokens.
 - Inertia assertions: `.assert_inertia().component("Posts/Index").has("posts")` (see `docs/inertia.md#testing-pages`).
 - Database assertions: `app.assert_database_has`, `assert_database_missing`, `assert_database_count`, `assert_model_exists`, `assert_model_missing`, or query the model directly and use `assert_eq!`.
 
@@ -91,9 +91,9 @@ Always bind the fake handle to a named variable—never `let _ = mail::fake();`,
 | Notifications | `let notifications = notification::fake();` |
 | Events | `let events = event::fake();` |
 | HTTP client | `let http = client::fake();` |
-| File storage | `let disk = storage::fake("public");` |
+| File storage | `let disk = storage::fake("public")?;` |
 | Broadcasting | `let broadcast = broadcast::fake();` |
-| Feature flags | `let features = feature::fake();` |
+| Feature flags | `feature::fake(features::new_api, true);` (pins the flag, no handle) |
 | Processes | `let process = process::fake();` |
 
 Prefer faking notifications as a whole (`notification::fake()`) rather than faking individual delivery channels like SMS or Slack separately. For custom application services bound in the container, use `app.swap(MyService::fake())` or `app.swap_as(...)` before sending requests.
