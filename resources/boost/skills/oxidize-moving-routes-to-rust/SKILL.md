@@ -29,7 +29,7 @@ The Rust app's router is the only list of routes that move. A route defined in R
 - Keep the path, HTTP methods, status codes, redirects and response shape identical unless the task says otherwise. Clients and the proxy don't know which app answers.
 - The proxy routes by path, not method: once `/orders/{id}` is a Rust route, every method on that path goes to Rust. Port all methods the PHP app serves on that path, or choose a different path.
 - A path segment parameter in Rust (`{id}`) matches one segment; `{*path}` matches the rest. Optional parameters are `{year?}`.
-- Don't add a `route.fallback(..)` to the Rust app. In front-door mode Oxidize's own fallback sends unmatched requests to PHP, and an app fallback replaces it.
+- Don't add a `route.fallback(..)` or a catch-all such as `route.any("/{*path}", ..)` to the Rust app. In front-door mode Oxidize registers both to send unmatched requests to PHP, and an app fallback replaces Oxidize's for `/`.
 - New Rust apps answer `/` and `/api/version`. `oxidize:install` comments those starter routes out so PHP keeps them. Don't restore them unless Rust should own those paths.
 
 ## Moving a route back to PHP

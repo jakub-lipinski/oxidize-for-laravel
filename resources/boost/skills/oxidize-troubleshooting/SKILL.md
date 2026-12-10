@@ -1,6 +1,6 @@
 ---
 name: oxidize-troubleshooting
-description: Diagnoses problems between the Laravel PHP app and the Laravel for Rust app with php artisan oxidize:doctor, the signed /_oxidize/probe endpoint and the Rust app's boot log. Use when Rust sees a logged-in user as a guest, cookies or sessions don't carry over, CSRF fails with 419, the Rust app refuses to boot, queue messages don't arrive, a path reaches the wrong app, or the two package versions disagree.
+description: Diagnoses problems between the Laravel PHP app and the Laravel for Rust app with php artisan oxidize:doctor, the signed /_oxidize/probe endpoint and the Rust app's boot log. Use when Rust sees a logged-in user as a guest, cookies or sessions don't carry over, CSRF fails with 419 or 403, the Rust app refuses to boot, queue messages don't arrive, a path reaches the wrong app, or the two package versions disagree.
 ---
 
 # Troubleshooting Oxidize
@@ -26,11 +26,13 @@ The Rust app has its own check, `laravel oxidize:doctor` in `rust/`, which compa
 | Guest only on some paths | The PHP cookie's `path` or `domain` doesn't cover the Rust path, or the proxy strips `Cookie` | Check `SESSION_PATH`, `SESSION_DOMAIN` and the proxy config |
 | Logged in, but user is `null` | Rust `User` model points at another table, or a different PHP guard | `#[model(table = "...")]`; `PhpAuthServiceProvider::<User>::new().guard("...")` |
 | Logged out of Rust after a password change | Expected: the `AuthenticateSession` check | Log in again in PHP |
-| 419 on a Rust POST | The route lacks `PhpCsrf`, or still runs the Rust `PreventRequestForgery` | `.without_middleware::<PreventRequestForgery>().middleware(PhpCsrf)` |
+| 403 with `X-CSRF-Error: token-mismatch`, or 419, on a Rust POST | The route still runs the Rust `PreventRequestForgery` (403 since Laravel for Rust 0.3), or lacks `PhpCsrf` | `.without_middleware::<PreventRequestForgery>().middleware(PhpCsrf)` |
 | Rust refuses to boot after a change | A broken or unreadable manifest, or a session config that can't work | Read the boot error; `php artisan oxidize:manifest`; check `rust/.env` |
 | Rust refuses to boot under `php artisan` | PHP's `.env` leaked into the child process | Start Rust with `oxidize:dev` or `laravel dev` in `rust/`, not from a PHP process of your own |
 | A path reaches PHP instead of Rust | The Rust route doesn't exist in the running build, or the proxy config is stale | `laravel route:list` in `rust/`; regenerate with `php artisan oxidize:proxy` |
-| PHP pages answer with a Rust 404 in `oxidize:dev` | The Rust app has its own `route.fallback(..)` | Remove it: it replaces the front door's fallback |
+| The home page answers with a Rust 404 in `oxidize:dev` | The Rust app has its own `route.fallback(..)` | Remove it: it replaces the front door's fallback for `/` |
+| A POST, PUT or DELETE to `/` gets a Rust 404 in `oxidize:dev` | Laravel for Rust 0.3 fallbacks answer only GET and HEAD, and the front door's catch-all route can't match `/` | Send the form to another path, or test it behind a proxy from `oxidize:proxy` |
+| Occasional 502 from Rust behind Caddy or Traefik, mostly after a quiet minute | The proxy keeps idle connections longer than Rust's 75 s `SERVER_IDLE_TIMEOUT` | Regenerate the config with `php artisan oxidize:proxy` (it closes them after 60 s), or keep a hand-written proxy's upstream idle timeout under 75 s |
 | Messages from Rust never run in PHP | No PHP worker on that connection and queue, or no `Oxidize::handle()` for the name | Start `php artisan queue:work`; register the handler |
 | Messages from PHP never run in Rust | No `laravel queue:work oxidize`, a driver mismatch, or no `from_php::<Job>(name)` | Start the worker; regenerate the manifest; route the name |
 | Doctor: versions differ | Composer package and crate on different minor versions | `composer require jakub-lipinski/oxidize-for-laravel:^X.Y` or `cargo add oxidize-laravel@X.Y.Z` in `rust/` |

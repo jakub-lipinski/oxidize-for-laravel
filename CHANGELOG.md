@@ -2,6 +2,18 @@
 
 The Composer package `jakub-lipinski/oxidize-for-laravel` and the crate `oxidize-laravel` are released together with the same version number.
 
+## Unreleased
+
+Oxidize now requires Laravel for Rust 0.3. Rust apps on Laravel for Rust 0.2 can stay on Oxidize 0.4.
+
+### Changed
+
+- Requires `laravel-rust` 0.3. Follow the framework's upgrade guide for your own code: `AnyConnection` and `AnyTransaction` are now `Connection` and `Transaction`, also in migrations.
+- Front-door mode (`oxidize:dev`) registers a catch-all route next to its fallback. Laravel for Rust 0.3 fallbacks answer only `GET` and `HEAD`, and the framework answers unmatched `/api` paths with a JSON 404 of its own, so forms posted to PHP and PHP's API routes would otherwise get a 404 from Rust. A `POST`, `PUT` or `DELETE` to `/` itself still can't reach PHP through the front door, and PHP now also serves the paths of files in the Rust app's `public/`.
+- `oxidize:proxy` leaves the front door's catch-all route to PHP.
+- `oxidize:proxy caddy` and `oxidize:proxy traefik` close idle connections to Rust after 60 seconds. Laravel for Rust 0.3 closes them after 75 (`SERVER_IDLE_TIMEOUT`), while Caddy keeps them for two minutes and Traefik for 90 seconds by default, so a request could go out on a connection Rust was closing and get a 502. Nginx's default of 60 seconds was already shorter. Regenerate your config. The demo's Caddyfile and the Caddy recipe in `docs/routing.md` have the same setting.
+- `PhpCsrf` keeps answering a token mismatch with PHP's 419. The Rust app's own `PreventRequestForgery` answers 403 since Laravel for Rust 0.3, and the troubleshooting skill now covers both.
+
 ## 0.4.0 (2026-12-06)
 
 Rust can now queue the jobs and broadcast events a PHP app already has, take the same cache locks as PHP, and show its jobs in Horizon. Thanks to @AbdullahGhanem, who proposed all three in #1 and contributed the locks and Horizon support.

@@ -73,7 +73,7 @@ route
     .middleware(Authenticate::via::<PhpAuth<User>>());
 ```
 
-`PhpCsrf` accepts `_token` in the form body, `X-CSRF-TOKEN`, or `X-XSRF-TOKEN` (the encrypted `XSRF-TOKEN` cookie Axios sends), compared in constant time with the PHP session's `_token`. A mismatch is a 419, like PHP. Unlike PHP, it doesn't accept `Sec-Fetch-Site: same-origin` without a token.
+`PhpCsrf` accepts `_token` in the form body, `X-CSRF-TOKEN`, or `X-XSRF-TOKEN` (the encrypted `XSRF-TOKEN` cookie Axios sends), compared in constant time with the PHP session's `_token`. A mismatch is a 419, like PHP, so the PHP frontend's handling still applies. The Rust app's own `PreventRequestForgery` answers 403 instead since Laravel for Rust 0.3. Unlike PHP, it doesn't accept `Sec-Fetch-Site: same-origin` without a token.
 
 In Blade, keep using `@csrf` or `<meta name="csrf-token">`. Nothing changes on the PHP side.
 

@@ -103,7 +103,7 @@ The workspace passed **127 Rust tests**. The PHP package passed **85 tests per c
 | | Supported in 0.4.0 |
 | --- | --- |
 | PHP application | Laravel 11–13, with each version's PHP requirements |
-| Rust application | Rust 1.99+, Laravel for Rust 0.2.x, and the Laravel CLI for Rust |
+| Rust application | Rust 1.99+, Laravel for Rust 0.3.x, and the Laravel CLI for Rust |
 | Database models | SQLite, MySQL/MariaDB, and PostgreSQL |
 | License | MIT |
 
