@@ -53,3 +53,9 @@ Route::get('/gate/password', function () {
 });
 
 Route::get('/gate/php-page', fn () => ['runtime' => 'php', 'user' => Auth::user()?->only('id', 'name')]);
+
+Route::match(['post', 'put'], '/gate/form', fn (Illuminate\Http\Request $request) => [
+    'runtime' => 'php',
+    'method' => $request->method(),
+    'title' => $request->input('title'),
+]);

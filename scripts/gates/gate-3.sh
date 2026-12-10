@@ -50,6 +50,17 @@ assert_json "$gate_work/user.json" '$json["user"]["name"] === "Gate Customer" &&
 [ "$(get /gate/php-page php.json)" = 200 ] || fail "a PHP page"
 assert_json "$gate_work/php.json" '$json["runtime"] === "php" && $json["user"]["name"] === "Gate Customer"' "a PHP page still works, with the same session"
 
+# Laravel for Rust 0.3 fallbacks answer only GET and HEAD; forms must still reach PHP, with its
+# CSRF check and method spoofing.
+token=$(php -r 'echo json_decode(file_get_contents($argv[1]), true)["csrf_token"];' "$gate_work/login.json")
+post() { curl -sS -b "$jar" -c "$jar" -o "$gate_work/$2" -w '%{http_code}' --data-urlencode "_token=$token" "${@:3}" "$url$1"; }
+[ "$(post /gate/form form.json --data-urlencode 'title=Hello')" = 200 ] || fail "a form POST through the front door"
+assert_json "$gate_work/form.json" '$json["runtime"] === "php" && $json["method"] === "POST" && $json["title"] === "Hello"' "a form POST reaches PHP through the front door"
+[ "$(post /gate/form spoofed.json --data-urlencode '_method=PUT' --data-urlencode 'title=Hello')" = 200 ] || fail "a spoofed PUT through the front door"
+assert_json "$gate_work/spoofed.json" '$json["method"] === "PUT"' "PHP sees the spoofed PUT"
+[ "$(curl -sS -b "$jar" -o /dev/null -w '%{http_code}' -H 'Accept: application/json' --data 'title=x' "$url/gate/form")" = 419 ] || fail "a POST without a token should get PHP's 419"
+pass "PHP's CSRF check still applies"
+
 [ "$(get / welcome.html)" = 200 ] && grep -qi 'laravel' "$gate_work/welcome.html" || fail "the PHP welcome page"
 pass "the PHP welcome page renders through the front door"
 [ "$(get /no-such-page missing.html)" = 404 ] || fail "an unknown page should be PHP's 404"
