@@ -82,13 +82,23 @@ impl ServiceProvider for OxidizeServiceProvider {
         if app.config().get::<front_door::FrontDoor>().is_some() {
             use laravel::http::middleware::{LimitBody, LimitUploads, Timeout};
 
-            app.singleton(async |app| Ok(app.config().section::<front_door::FrontDoor>().clone()));
-            app.routing().routes(|route| {
+            fn unlimited(route: &mut laravel::routing::Route) {
                 route
-                    .fallback(front_door::proxy)
                     .middleware(LimitBody::none())
                     .middleware(LimitUploads::none())
                     .middleware(Timeout::none());
+            }
+
+            app.singleton(async |app| Ok(app.config().section::<front_door::FrontDoor>().clone()));
+            // Since Laravel for Rust 0.3 a fallback answers only GET and HEAD, and the API prefix
+            // gets a JSON 404 fallback of its own, so a catch-all route takes every method under
+            // every prefix (`docs/upgrade.md`, "Fallbacks handle only GET and HEAD"). Rust's own
+            // routes still win, being more specific. The catch-all doesn't match `/`, which the
+            // fallback keeps for GET and HEAD. It also answers before the files in the Rust app's
+            // `public/`, so those come from PHP too; Vite serves the Rust app's assets in dev.
+            app.routing().routes(|route| {
+                unlimited(route.any("/{*path}", front_door::proxy));
+                unlimited(route.fallback(front_door::proxy));
             });
         }
 

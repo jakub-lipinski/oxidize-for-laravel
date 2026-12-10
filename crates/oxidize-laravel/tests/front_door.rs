@@ -112,9 +112,14 @@ fn app(upstream: &str) -> Application {
             providers.add(OxidizeServiceProvider);
         })
         .with_routing(|routing, _| {
-            routing.web(|route| {
-                route.get("/rust", async || "served by rust");
-            });
+            routing
+                .web(|route| {
+                    route.get("/rust", async || "served by rust");
+                    route.post("/rust/form", async || "posted to rust");
+                })
+                .api(|route| {
+                    route.get("/rust", async || "rust api");
+                });
         })
         .create()
 }
@@ -182,6 +187,60 @@ async fn forms_keep_their_method_field_and_body() {
     let response = app.put("/posts/1").json(json!({ "title": "x" })).await;
     let echo: Value = response.json();
     assert_eq!(echo["method"], "PUT");
+}
+
+// Since laravel-rust 0.3 a fallback handles only GET and HEAD, so every other method needs a
+// route of its own...
+#[laravel::test]
+async fn every_method_reaches_php() {
+    let address = upstream().await;
+    let app = app(&format!("http://{address}"));
+
+    for (method, uri) in [
+        ("POST", "/login"),
+        ("PUT", "/posts/1"),
+        ("PATCH", "/posts/1/title"),
+        ("DELETE", "/posts/1"),
+        ("OPTIONS", "/posts"),
+        ("POST", "/rust/elsewhere"),
+    ] {
+        let response = app
+            .request(method.parse().unwrap(), uri)
+            .header("accept", "application/json")
+            .await;
+        response.assert_status(201);
+        let echo: Value = response.json();
+        assert_eq!(echo["method"], method, "{method} {uri}");
+        assert_eq!(echo["target"], uri, "{method} {uri}");
+    }
+
+    // ...while Rust keeps its own routes.
+    let response = app.post("/rust/form").await;
+    response.assert_ok();
+    assert_eq!(response.text(), "posted to rust");
+}
+
+// ...and since 0.3 the framework answers unmatched API URIs with a JSON 404 of its own.
+#[laravel::test]
+async fn api_paths_rust_does_not_serve_reach_php() {
+    let address = upstream().await;
+    let app = app(&format!("http://{address}"));
+
+    let response = app.get("/api/rust").await;
+    response.assert_ok();
+    assert_eq!(response.text(), "rust api");
+
+    for (method, uri) in [
+        ("GET", "/api/user"),
+        ("POST", "/api/orders"),
+        ("GET", "/api"),
+    ] {
+        let response = app.request(method.parse().unwrap(), uri).await;
+        response.assert_status(201);
+        let echo: Value = response.json();
+        assert_eq!(echo["method"], method, "{method} {uri}");
+        assert_eq!(echo["target"], uri, "{method} {uri}");
+    }
 }
 
 #[laravel::test]

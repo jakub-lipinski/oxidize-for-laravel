@@ -3,16 +3,19 @@
 //!
 //! Set `OXIDIZE_FRONT_DOOR` to the PHP app's URL, such as `http://127.0.0.1:8001`
 //! (`php artisan oxidize:dev` does this). [`OxidizeServiceProvider`](crate::OxidizeServiceProvider)
-//! then registers a fallback route, outside the `web` and `api` middleware groups, that proxies the
-//! request: the method (undoing the framework's form method spoofing), path, query, headers,
+//! then registers a catch-all route and a fallback for `/`, outside the `web` and `api` middleware
+//! groups, that proxy the request: the method (undoing the framework's form method spoofing), path, query, headers,
 //! cookies and the streamed body go to PHP, and PHP's status, headers and streamed body come back
 //! untouched, redirects included. WebSocket and other HTTP/1.1 upgrades pass through, and
 //! streamed responses such as server-sent events are relayed as they arrive.
 //!
 //! The Rust router is the only routing table: a route defined in the Rust app is served by Rust,
-//! anything else reaches PHP. The application's own fallback replaces this one, so remove
-//! `route.fallback(..)` from `src/routes/web.rs` (`oxidize:install` does). Files in the Rust
-//! app's `public/` directory are served before the fallback.
+//! anything else reaches PHP, with any method and under any prefix, `/api` included. The
+//! application's own fallback would still take `/`, so remove `route.fallback(..)` from
+//! `src/routes/web.rs` (`oxidize:install` does). A request with a method other than GET or HEAD
+//! to `/` itself gets a 404 from Rust. The catch-all answers before the files in the Rust app's
+//! `public/` directory, so PHP serves those paths; in development Vite serves the Rust app's
+//! assets.
 //!
 //! The `Host` header is kept, so PHP builds links and redirects for the URL the browser uses.
 //! For an upstream that routes by host name, such as a Herd site, set `OXIDIZE_FRONT_DOOR_HOST`
