@@ -21,7 +21,7 @@ class Oxidize
     public const VERSION = 1;
 
     /** This package's version, released in lockstep with the oxidize-laravel crate. */
-    public const PACKAGE_VERSION = '0.4.0';
+    public const PACKAGE_VERSION = '0.5.0';
 
     /**
      * Handler classes by message name.

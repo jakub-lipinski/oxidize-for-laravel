@@ -2,9 +2,9 @@
 
 The Composer package `jakub-lipinski/oxidize-for-laravel` and the crate `oxidize-laravel` are released together with the same version number.
 
-## Unreleased
+## 0.5.0 (2026-12-10)
 
-Oxidize now requires Laravel Rust 0.3. Rust apps on Laravel Rust 0.2 can stay on Oxidize 0.4.
+Oxidize now runs on Laravel Rust 0.3. Forms and API requests reach PHP through `oxidize:dev` again, and the generated Caddy and Traefik configs match Rust's new idle timeout. Rust apps on Laravel Rust 0.2 can stay on Oxidize 0.4.
 
 ### Changed
 
