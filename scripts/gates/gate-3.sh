@@ -50,7 +50,7 @@ assert_json "$gate_work/user.json" '$json["user"]["name"] === "Gate Customer" &&
 [ "$(get /gate/php-page php.json)" = 200 ] || fail "a PHP page"
 assert_json "$gate_work/php.json" '$json["runtime"] === "php" && $json["user"]["name"] === "Gate Customer"' "a PHP page still works, with the same session"
 
-# Laravel for Rust 0.3 fallbacks answer only GET and HEAD; forms must still reach PHP, with its
+# Laravel Rust 0.3 fallbacks answer only GET and HEAD; forms must still reach PHP, with its
 # CSRF check and method spoofing.
 token=$(php -r 'echo json_decode(file_get_contents($argv[1]), true)["csrf_token"];' "$gate_work/login.json")
 post() { curl -sS -b "$jar" -c "$jar" -o "$gate_work/$2" -w '%{http_code}' --data-urlencode "_token=$token" "${@:3}" "$url$1"; }

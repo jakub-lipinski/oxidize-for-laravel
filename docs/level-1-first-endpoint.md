@@ -8,8 +8,8 @@ You need:
 
 - A Laravel 11, 12 or 13 app on PHP 8.2 or later, using SQLite, MySQL, MariaDB or PostgreSQL.
 - Rust 1.99 or later, from [rustup](https://rustup.rs).
-- The [Laravel CLI for Rust](https://laravel.com/rust/docs/installation). On macOS and Linux, run `curl -fsSL https://laravel.com/install.sh | sh`. Laravel Herd and the Composer installer also ship a `laravel` command, so check that `laravel --version` prints `Laravel CLI`.
-- Node.js, which the Laravel for Rust app uses for its frontend.
+- The [Laravel Rust CLI](https://laravel.com/rust/docs/installation). On macOS and Linux, run `curl -fsSL https://laravel.com/install.sh | sh`. Laravel Herd and the Composer installer also ship a `laravel` command, so check that `laravel --version` prints `Laravel CLI`.
+- Node.js, which the Laravel Rust app uses for its frontend.
 
 Oxidize never installs these tools. If one is missing, `oxidize:install` stops and prints the install command for your operating system.
 
@@ -25,7 +25,7 @@ php artisan oxidize:dev
 
 `oxidize:install` does the setup you would otherwise do by hand:
 
-- Creates a Laravel for Rust app in `./rust` with the official `laravel new --rust`, so it keeps the framework's AGENTS.md, skills and version-matched docs.
+- Creates a Laravel Rust app in `./rust` with the official `laravel new --rust`, so it keeps the framework's AGENTS.md, skills and version-matched docs.
 - Adds the `oxidize-laravel` crate with the feature for your database, and registers `OxidizeServiceProvider` and `PhpAuthServiceProvider` in `rust/src/app.rs`.
 - Adds two routes, `/oxidize/health` and `/oxidize/whoami`.
 - Points `rust/.env` at your database and your `APP_KEY`, and gives Rust its own session cookie, an in-memory cache and a `sync` queue, so it never writes into PHP's tables.

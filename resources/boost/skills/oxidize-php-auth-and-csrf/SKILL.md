@@ -1,6 +1,6 @@
 ---
 name: oxidize-php-auth-and-csrf
-description: Authenticates Laravel for Rust requests as the user logged in to the Laravel PHP app or holding a Sanctum token it issued, and checks PHP CSRF tokens on Rust routes, with Oxidize's PhpAuth, PhpSanctum and PhpCsrf. Use when a Rust route needs the current user, must be limited to logged-in users or token abilities, redirects guests to the PHP login page, or accepts a POST from a form or script rendered by PHP.
+description: Authenticates Laravel Rust requests as the user logged in to the Laravel PHP app or holding a Sanctum token it issued, and checks PHP CSRF tokens on Rust routes, with Oxidize's PhpAuth, PhpSanctum and PhpCsrf. Use when a Rust route needs the current user, must be limited to logged-in users or token abilities, redirects guests to the PHP login page, or accepts a POST from a form or script rendered by PHP.
 ---
 
 # PHP login and CSRF in Rust routes
@@ -73,7 +73,7 @@ route
     .middleware(Authenticate::via::<PhpAuth<User>>());
 ```
 
-`PhpCsrf` accepts `_token` in the form body, `X-CSRF-TOKEN`, or `X-XSRF-TOKEN` (the encrypted `XSRF-TOKEN` cookie Axios sends), compared in constant time with the PHP session's `_token`. A mismatch is a 419, like PHP, so the PHP frontend's handling still applies. The Rust app's own `PreventRequestForgery` answers 403 instead since Laravel for Rust 0.3. Unlike PHP, it doesn't accept `Sec-Fetch-Site: same-origin` without a token.
+`PhpCsrf` accepts `_token` in the form body, `X-CSRF-TOKEN`, or `X-XSRF-TOKEN` (the encrypted `XSRF-TOKEN` cookie Axios sends), compared in constant time with the PHP session's `_token`. A mismatch is a 419, like PHP, so the PHP frontend's handling still applies. The Rust app's own `PreventRequestForgery` answers 403 instead since Laravel Rust 0.3. Unlike PHP, it doesn't accept `Sec-Fetch-Site: same-origin` without a token.
 
 In Blade, keep using `@csrf` or `<meta name="csrf-token">`. Nothing changes on the PHP side.
 

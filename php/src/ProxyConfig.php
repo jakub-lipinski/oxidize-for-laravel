@@ -8,7 +8,7 @@ use InvalidArgumentException;
  * Reverse proxy rules that send the Rust app's routes to Rust and everything else to PHP, built
  * from `laravel route:list --json` in the Rust app.
  *
- * Route URIs follow Laravel for Rust's router (laravel-rust-http, routing/pattern.rs and
+ * Route URIs follow Laravel Rust's router (laravel-rust-http, routing/pattern.rs and
  * routing/router.rs): `{name}` and `{name:field}` match one segment, text may come before a
  * parameter in its segment (`user-{id}`), `{*name}` matches the rest of the path, trailing
  * `{name?}` segments are optional, `{{` and `}}` are literal braces, and a request's trailing
@@ -44,7 +44,7 @@ class ProxyConfig
             $uri = (string) $route['uri'];
             $handler = (string) ($route['handler'] ?? '');
 
-            // Front-door mode adds a catch-all route next to its fallback (Laravel for Rust 0.3
+            // Front-door mode adds a catch-all route next to its fallback (Laravel Rust 0.3
             // fallbacks answer only GET and HEAD).
             if (str_contains($uri, '{fallback}') || $handler === 'oxidize_laravel::front_door::proxy') {
                 $skipped[] = ['uri' => $uri, 'reason' => 'fallback: unmatched paths go to PHP'];
@@ -266,7 +266,7 @@ class ProxyConfig
                 $out .= "\t\theader_regexp host Host ".self::hostRegex($domain)."\n";
             }
             $out .= "\t\tpath_regexp rust ^(?:$alternation)$\n\t}\n";
-            // Laravel for Rust closes connections idle for 75 seconds (SERVER_IDLE_TIMEOUT). Caddy keeps
+            // Laravel Rust closes connections idle for 75 seconds (SERVER_IDLE_TIMEOUT). Caddy keeps
             // them for 2 minutes, so a request could go out on a connection Rust is closing and fail
             // with a 502. Nginx's upstream keepalive_timeout is already 60 seconds.
             $out .= "\thandle $matcher {\n\t\treverse_proxy ".self::caddyUpstream($this->rustUpstream)." {\n"
@@ -312,7 +312,7 @@ class ProxyConfig
         $out .= "  services:\n";
         $out .= "    oxidize-rust:\n      loadBalancer:\n        serversTransport: oxidize-rust\n        servers:\n          - url: \"{$this->rustUpstream}\"\n";
         $out .= "    oxidize-php:\n      loadBalancer:\n        servers:\n          - url: \"$php\"\n";
-        // Laravel for Rust closes connections idle for 75 seconds (SERVER_IDLE_TIMEOUT). Traefik keeps
+        // Laravel Rust closes connections idle for 75 seconds (SERVER_IDLE_TIMEOUT). Traefik keeps
         // them for 90, so a request could go out on a connection Rust is closing and fail with a 502.
         $out .= "  serversTransports:\n    oxidize-rust:\n      forwardingTimeouts:\n        idleConnTimeout: 60s\n";
 

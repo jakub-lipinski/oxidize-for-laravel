@@ -56,7 +56,7 @@ fn secrets_come_from_the_php_apps_variable_names() {
 
 #[test]
 fn the_rust_apps_own_session_variables_are_ignored() {
-    // A fresh Laravel for Rust app sets these for its own session...
+    // A fresh Laravel Rust app sets these for its own session...
     let config = PhpSessionConfig::from_manifest(
         &manifest("database.json"),
         lookup(&[

@@ -1,6 +1,6 @@
 # Level 3: Production
 
-In production you still run two applications: your PHP app (PHP-FPM, FrankenPHP or Octane) and the Laravel for Rust binary, each with its own queue worker, behind one reverse proxy. Oxidize generates the proxy rules and checks that the pieces agree, but it doesn't merge the two runtimes into one process.
+In production you still run two applications: your PHP app (PHP-FPM, FrankenPHP or Octane) and the Laravel Rust binary, each with its own queue worker, behind one reverse proxy. Oxidize generates the proxy rules and checks that the pieces agree, but it doesn't merge the two runtimes into one process.
 
 ## Compare a route before you switch
 
@@ -46,11 +46,11 @@ How Rust routes become proxy rules:
 | `/files/{*path}` | `/files/` followed by anything, slashes included |
 | a route with a domain | the same paths on matching hosts |
 
-Proxies route by path, so a path belongs to one app whatever the HTTP method. The fallback route, the front door's catch-all route and framework routes such as `/broadcasting/auth` stay with PHP unless you pass `--include-framework`. A new Laravel for Rust app answers `/` and `/api/version`; `oxidize:install` leaves those starter routes out so your PHP app keeps them.
+Proxies route by path, so a path belongs to one app whatever the HTTP method. The fallback route, the front door's catch-all route and framework routes such as `/broadcasting/auth` stay with PHP unless you pass `--include-framework`. A new Laravel Rust app answers `/` and `/api/version`; `oxidize:install` leaves those starter routes out so your PHP app keeps them.
 
 The workflow for moving a route is: add the route in Rust, regenerate the config, review the diff, reload the proxy. To catch a forgotten regeneration, run `oxidize:proxy ... --output=deploy/nginx.conf --dry-run` in CI and fail on a diff, or commit the generated file and compare it.
 
-The generated rules close idle connections to Rust after 60 seconds. Laravel for Rust closes them after 75 (`SERVER_IDLE_TIMEOUT`), and a proxy that keeps them longer, as Caddy and Traefik do by default, can send a request on a connection Rust is closing and answer 502. If you lower `SERVER_IDLE_TIMEOUT`, keep it above 60.
+The generated rules close idle connections to Rust after 60 seconds. Laravel Rust closes them after 75 (`SERVER_IDLE_TIMEOUT`), and a proxy that keeps them longer, as Caddy and Traefik do by default, can send a request on a connection Rust is closing and answer 502. If you lower `SERVER_IDLE_TIMEOUT`, keep it above 60.
 
 PHP upstreams: `http://host:port` proxies to an HTTP server such as FrankenPHP, Octane or another Nginx. `fastcgi://host:port` and `unix:/path/to/php-fpm.sock` talk to PHP-FPM directly and need `--root`, the PHP app's `public` directory. Traefik only proxies HTTP.
 
@@ -62,7 +62,7 @@ PHP upstreams: `http://host:port` proxies to an HTTP server such as FrankenPHP, 
 
 `oxidize:dev` puts the Rust app in front: it serves its own routes and passes every other request to PHP. That keeps development to one command, but in production it would make the Rust process a single point of failure for the whole site, and add a hop to every PHP request. In production, put Nginx, Caddy or Traefik in front of both apps. The front door only runs when `OXIDIZE_FRONT_DOOR` is set.
 
-Two things differ from a proxy in development. A `POST`, `PUT` or `DELETE` to `/` itself gets a 404 from Rust, because Laravel for Rust fallbacks answer only `GET` and `HEAD` and the front door's catch-all route can't match `/`. Forms posted to any other path reach PHP. And files in the Rust app's `public/` directory are served by PHP, which usually means a 404; Vite serves the Rust app's assets during development.
+Two things differ from a proxy in development. A `POST`, `PUT` or `DELETE` to `/` itself gets a 404 from Rust, because Laravel Rust fallbacks answer only `GET` and `HEAD` and the front door's catch-all route can't match `/`. Forms posted to any other path reach PHP. And files in the Rust app's `public/` directory are served by PHP, which usually means a 404; Vite serves the Rust app's assets during development.
 
 ## Run the processes
 
@@ -76,7 +76,7 @@ A systemd unit for the Rust server, with a second one for its worker (`queue:wor
 
 ```ini
 [Unit]
-Description=Shop (Laravel for Rust)
+Description=Shop (Laravel Rust)
 After=network.target
 
 [Service]

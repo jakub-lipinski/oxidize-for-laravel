@@ -1,6 +1,6 @@
 ---
 name: oxidize-queue-bridge
-description: Sends background work between the Laravel PHP app and the Laravel for Rust app through Oxidize's queue bridge, with to_php() in Rust, Oxidize::handle() and Oxidize::toRust() in PHP, from_php() routing to Rust jobs, and php artisan oxidize:jobs builders that queue existing PHP jobs and broadcast events from Rust. Use when a Rust route must trigger mail, notifications, broadcasts or other PHP jobs, when PHP must hand work to Rust, or when bridged messages fail, retry or never arrive.
+description: Sends background work between the Laravel PHP app and the Laravel Rust app through Oxidize's queue bridge, with to_php() in Rust, Oxidize::handle() and Oxidize::toRust() in PHP, from_php() routing to Rust jobs, and php artisan oxidize:jobs builders that queue existing PHP jobs and broadcast events from Rust. Use when a Rust route must trigger mail, notifications, broadcasts or other PHP jobs, when PHP must hand work to Rust, or when bridged messages fail, retry or never arrive.
 ---
 
 # Queue messages between PHP and Rust

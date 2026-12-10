@@ -29,7 +29,7 @@ Boost adds the guideline to `AGENTS.md` and `CLAUDE.md`, and the skills to the s
 
 ## In the Rust app
 
-`php artisan oxidize:install` copies the skills into `rust/.agents/skills/`, next to the skills every new Laravel for Rust app has, and adds the guideline to `rust/AGENTS.md` between `<!-- oxidize:start -->` and `<!-- oxidize:end -->`. An assistant working in `rust/` then has both the framework's skills and Oxidize's.
+`php artisan oxidize:install` copies the skills into `rust/.agents/skills/`, next to the skills every new Laravel Rust app has, and adds the guideline to `rust/AGENTS.md` between `<!-- oxidize:start -->` and `<!-- oxidize:end -->`. An assistant working in `rust/` then has both the framework's skills and Oxidize's.
 
 The `oxidize-*` skills and that section belong to the package: running `oxidize:install` again after an update brings them up to date and leaves the rest of `AGENTS.md` and your other skills alone. Put your own notes outside the markers.
 
@@ -52,4 +52,4 @@ cat vendor/jakub-lipinski/oxidize-for-laravel/resources/boost/guidelines/core.md
 
 ## Version-matched docs
 
-The skills point assistants at the docs that match the installed version: `vendor/jakub-lipinski/oxidize-for-laravel/docs/` for Oxidize and the crate's source in `~/.cargo/registry`, and, in the Rust app, its own `writing-laravel-rust-apps` skill for the Laravel for Rust guides.
+The skills point assistants at the docs that match the installed version: `vendor/jakub-lipinski/oxidize-for-laravel/docs/` for Oxidize and the crate's source in `~/.cargo/registry`, and, in the Rust app, its own `writing-laravel-rust-apps` skill for the Laravel Rust guides.

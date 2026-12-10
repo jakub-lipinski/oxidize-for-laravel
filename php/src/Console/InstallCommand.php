@@ -21,7 +21,7 @@ class InstallCommand extends Command
         {--skip-build : Do not run cargo build at the end}
         {--crate-path= : Use a local oxidize-laravel checkout instead of crates.io (for development)}';
 
-    protected $description = 'Create the Laravel for Rust app in ./rust and connect it to this app';
+    protected $description = 'Create the Laravel Rust app in ./rust and connect it to this app';
 
     /** The agent guideline and skills, shared with Laravel Boost. */
     private const BOOST = __DIR__.'/../../../resources/boost';
@@ -164,7 +164,7 @@ class InstallCommand extends Command
     private function confirmUnusualSetup(array &$detected): bool
     {
         if (! in_array($detected['database'], ['sqlite', 'mysql', 'mariadb', 'pgsql'], true)) {
-            $this->components->error("Laravel for Rust doesn't support the {$detected['database']} database driver.");
+            $this->components->error("Laravel Rust doesn't support the {$detected['database']} database driver.");
 
             return false;
         }
@@ -304,7 +304,7 @@ class InstallCommand extends Command
         $source = file_get_contents($web);
 
         // Oxidize's front-door fallback sends unmatched requests to PHP; the app's own fallback
-        // would replace it. Laravel for Rust 0.1.5 chains it with .without_middleware(), so the
+        // would replace it. Laravel Rust 0.1.5 chains it with .without_middleware(), so the
         // statement runs to its semicolon, across lines...
         $fallback = '/^([ \t]*)route\s*\.fallback\(async \|\| laravel::abort\(404\)\)[^;]*;/m';
         if (preg_match($fallback, $source)) {
@@ -458,7 +458,7 @@ class InstallCommand extends Command
         if ($driver === 'sqlite') {
             $path = (string) ($connection['database'] ?? database_path('database.sqlite'));
 
-            // Laravel for Rust reads sqlite://D:/path on Windows, with forward slashes...
+            // Laravel Rust reads sqlite://D:/path on Windows, with forward slashes...
             return 'sqlite://'.str_replace('\\', '/', realpath($path) ?: $path);
         }
 

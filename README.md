@@ -25,7 +25,7 @@
 
 ## About Oxidize
 
-Oxidize connects an existing PHP Laravel application to a Laravel for Rust app on the same domain. Send a route such as `/search` to Rust while PHP continues to serve the rest of the site. Customers keep their login and cart as they move between the two apps. If you know Laravel, you can use it without setting up Rust infrastructure by hand.
+Oxidize connects an existing Laravel PHP application to a Laravel Rust app on the same domain. Send a route such as `/search` to Rust while PHP continues to serve the rest of the site. Customers keep their login and cart as they move between the two apps. If you know Laravel, you can use it without setting up Rust infrastructure by hand.
 
 - **Set up in three commands.** `oxidize:install` creates the Rust app with the official installer and connects it to your PHP app. `oxidize:dev` runs both behind one URL.
 - **No settings to copy.** The PHP app's resolved config goes into a manifest the Rust app reads. Secrets stay in the environment variables you already use.
@@ -38,7 +38,7 @@ Oxidize connects an existing PHP Laravel application to a Laravel for Rust app o
 
 ## Quick start
 
-You need Rust 1.99 or later and the [Laravel CLI for Rust](https://laravel.com/rust/docs/installation). In your Laravel 11, 12 or 13 app:
+You need Rust 1.99 or later and the [Laravel Rust CLI](https://laravel.com/rust/docs/installation). In your Laravel 11, 12 or 13 app:
 
 ```sh
 composer require jakub-lipinski/oxidize-for-laravel
@@ -66,7 +66,7 @@ Oxidize ships a guideline and eight skills for Claude Code, Codex, Cursor and ot
 php artisan boost:install
 ```
 
-`oxidize:install` adds the same skills to the Rust app, next to the ones Laravel for Rust ships. [Skills, updates and setup without Boost](docs/coding-assistants.md)
+`oxidize:install` adds the same skills to the Rust app, next to the ones Laravel Rust ships. [Skills, updates and setup without Boost](docs/coding-assistants.md)
 
 ## Demo shop
 
@@ -103,7 +103,7 @@ The workspace passed **127 Rust tests**. The PHP package passed **85 tests per c
 | | Supported in 0.4.0 |
 | --- | --- |
 | PHP application | Laravel 11–13, with each version's PHP requirements |
-| Rust application | Rust 1.99+, Laravel for Rust 0.3.x, and the Laravel CLI for Rust |
+| Rust application | Rust 1.99+, Laravel Rust 0.3.x, and the Laravel Rust CLI |
 | Database models | SQLite, MySQL/MariaDB, and PostgreSQL |
 | License | MIT |
 

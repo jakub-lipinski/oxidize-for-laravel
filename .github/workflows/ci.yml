@@ -185,7 +185,7 @@ jobs:
                 db: [sqlite, mysql, pgsql]
                 session: [database, redis]
         env:
-            # Fresh Laravel for Rust apps share one build directory, as the framework sets up...
+            # Fresh Laravel Rust apps share one build directory, as the framework sets up...
             CARGO_BUILD_BUILD_DIR: '{cargo-cache-home}/build/laravel-rust'
             GATE_DB: ${{ matrix.db }}
             GATE_SESSION: ${{ matrix.session }}
@@ -217,7 +217,7 @@ jobs:
                       echo "Gate 4 skipped: macOS runners have no Docker for the Nginx, Caddy and Traefik containers."
                   elif [ "$OS" = windows-latest ]; then
                       gates="1"
-                      echo "Gates 2 and 5 skipped: \`laravel new --rust\` (Laravel CLI for Rust 0.3.0) fails on the Windows runner with \"the application has no binary\", before Oxidize runs."
+                      echo "Gates 2 and 5 skipped: \`laravel new --rust\` (Laravel Rust CLI 0.3.0) fails on the Windows runner with \"the application has no binary\", before Oxidize runs."
                       echo "Gate 3 skipped: it stops oxidize:dev with SIGINT, which Git Bash can't send to a Windows process."
                       echo "Gate 4 skipped: Windows runners can't run the Linux proxy containers."
                   fi
@@ -269,7 +269,7 @@ jobs:
                   key: gates-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
                   restore-keys: gates-${{ runner.os }}-
 
-            - name: Install the Laravel CLI for Rust
+            - name: Install the Laravel Rust CLI
               if: steps.plan.outputs.skip == 'false'
               run: |
                   if [ "$RUNNER_OS" = Windows ]; then

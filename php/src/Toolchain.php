@@ -6,7 +6,7 @@ use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
 /**
- * Finds Rust (rustc and cargo 1.99 or later) and the Laravel CLI for Rust. Oxidize never
+ * Finds Rust (rustc and cargo 1.99 or later) and the Laravel Rust CLI. Oxidize never
  * installs them: it prints the official install commands for the current OS instead.
  */
 class Toolchain
@@ -26,7 +26,7 @@ class Toolchain
         if ($rustc === null) {
             $missing[] = 'Rust is not installed (rustc was not found on PATH).';
         } elseif (version_compare($rustc, self::MINIMUM_RUST, '<')) {
-            $missing[] = "Rust $rustc is too old. Laravel for Rust needs ".self::MINIMUM_RUST.' or later: run `rustup update`.';
+            $missing[] = "Rust $rustc is too old. Laravel Rust needs ".self::MINIMUM_RUST.' or later: run `rustup update`.';
         }
         $this->rustVersion = $rustc === null ? null : "rustc $rustc";
 
@@ -35,7 +35,7 @@ class Toolchain
         }
 
         if ($this->laravelCli() === null) {
-            $missing[] = 'The Laravel CLI for Rust was not found. Herd and the Composer installer also provide a `laravel` command, but it must print "Laravel CLI" for `laravel --version`.';
+            $missing[] = 'The Laravel Rust CLI was not found. Herd and the Composer installer also provide a `laravel` command, but it must print "Laravel CLI" for `laravel --version`.';
         }
 
         return $missing;
@@ -46,7 +46,7 @@ class Toolchain
         return $this->rustVersion;
     }
 
-    /** The Laravel CLI for Rust: ~/.laravel/bin/laravel first, then `laravel` on PATH. */
+    /** The Laravel Rust CLI: ~/.laravel/bin/laravel first, then `laravel` on PATH. */
     public function laravelCli(): ?string
     {
         if ($this->laravelCli !== null) {

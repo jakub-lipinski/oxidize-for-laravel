@@ -1,4 +1,4 @@
-# Shared build dir recommended by Laravel for Rust (resolves to ~/.cargo/build/laravel-rust).
+# Shared build dir recommended by Laravel Rust (resolves to ~/.cargo/build/laravel-rust).
 # Note: plain `cargo clean` wipes this shared cache for every Laravel app on the machine.
 # Use `cargo clean --workspace` to clean only this project.
 [build]

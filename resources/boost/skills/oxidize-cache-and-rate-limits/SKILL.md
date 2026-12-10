@@ -1,6 +1,6 @@
 ---
 name: oxidize-cache-and-rate-limits
-description: Reads and writes the Laravel PHP app's cache from a Laravel for Rust app, and applies PHP rate limits on Rust routes so both apps count against the same limit, with Oxidize's PhpCache and PhpThrottle. Use when a Rust route reads or fills a cache entry PHP also uses, replaces a PHP route with throttle middleware, or needs a limit shared with PHP.
+description: Reads and writes the Laravel PHP app's cache from a Laravel Rust app, and applies PHP rate limits on Rust routes so both apps count against the same limit, with Oxidize's PhpCache and PhpThrottle. Use when a Rust route reads or fills a cache entry PHP also uses, replaces a PHP route with throttle middleware, or needs a limit shared with PHP.
 ---
 
 # The PHP cache and rate limits in Rust
@@ -31,7 +31,7 @@ pub async fn index(cache: Inject<PhpCache>) -> laravel::Result<Json<Value>> {
 - `get`, `get_value`, `has`, `put`, `add`, `increment`, `forget` and `remember` mirror PHP's `Cache` facade on `config('cache.default')`. `cache.store("redis")?` picks another store.
 - Keys are PHP's keys. Oxidize adds the cache prefix and the Redis prefix from the manifest.
 - Only the `database` and `redis` stores are supported. `file`, `memcached`, `dynamodb` and `array` stores can't be shared.
-- Values pass through JSON into any `Serialize + Deserialize` type. Laravel for Rust models don't derive `Deserialize`: cache plain values or your own structs. An entry holding a PHP object (an Eloquent model, a collection, a Carbon date) has no Rust type: change the PHP side to cache `->toArray()` or plain values, or read the raw `PhpValue` with `get_value`.
+- Values pass through JSON into any `Serialize + Deserialize` type. Laravel Rust models don't derive `Deserialize`: cache plain values or your own structs. An entry holding a PHP object (an Eloquent model, a collection, a Carbon date) has no Rust type: change the PHP side to cache `->toArray()` or plain values, or read the raw `PhpValue` with `get_value`.
 - Rust writes only when your code calls a writing method. Pick TTLs as PHP does for the same key.
 
 ## Locks shared with PHP
@@ -69,7 +69,7 @@ route.get("/products", products::index)
 
 - Read the PHP `RateLimiter::for()` definition and repeat its limits and `by()` key. `by_ip()`, `by_user_or_ip()` and `by("fixed")` cover the usual keys; a key computed from other request data has no equivalent.
 - Counters live in `config('cache.limiter')`, or the default store. Both apps must see the same client IP: trust the same proxies.
-- Don't use Laravel for Rust's own `Throttle` for a limit PHP also enforces. It counts with a different algorithm in the Rust cache. PHP's `throttleWithRedis()` isn't supported either.
+- Don't use Laravel Rust's own `Throttle` for a limit PHP also enforces. It counts with a different algorithm in the Rust cache. PHP's `throttleWithRedis()` isn't supported either.
 - A 429 carries `Retry-After`, `X-RateLimit-*` and PHP's message, `Too Many Attempts.`.
 
 ## Verify

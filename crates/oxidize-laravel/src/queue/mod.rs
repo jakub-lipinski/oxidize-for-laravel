@@ -34,7 +34,7 @@
 //! - **The payloads aren't each other's.** A PHP worker unserializes `data.command` into a PHP
 //!   class and calls `CallQueuedHandler@call`; a Rust worker looks up a Rust job by `job` and reads
 //!   `data` as JSON. Each worker would claim the other's jobs and fail them, or worse, retry them.
-//! - **The tables aren't the same shape.** Laravel for Rust's `jobs` table keeps `reserved_at`,
+//! - **The tables aren't the same shape.** Laravel Rust's `jobs` table keeps `reserved_at`,
 //!   `available_at` and `created_at` as timestamps where PHP keeps Unix integers, and its
 //!   `failed_jobs` has `job_id` and `error` where PHP's has `uuid` and `exception`. Rows written
 //!   by one break the other's queries, and `queue:retry` on either side would push a job its own

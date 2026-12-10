@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Prints the path of the Laravel for Rust docs matching the laravel-rust version in Cargo.lock.
+# Prints the path of the Laravel Rust docs matching the laravel-rust version in Cargo.lock.
 # The published crate excludes /docs, so they are fetched from laravel/rust-framework at the
 # matching tag into .cache/ (gitignored) on first use.
 set -eu

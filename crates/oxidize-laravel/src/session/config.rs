@@ -492,7 +492,7 @@ fn encode(value: &str) -> String {
 
 /// `Str::slug($title)` with the default `-` separator and English transliteration.
 ///
-/// PHP transliterates with voku/portable-ascii. This uses Laravel for Rust's `ascii()` instead,
+/// PHP transliterates with voku/portable-ascii. This uses Laravel Rust's `ascii()` instead,
 /// which agrees on the Latin and Cyrillic examples in `fixtures/cookies.json`. It doesn't agree on
 /// Greek ("Αθήνα" is "athina" in PHP, "athena" here), so names with Greek or any other script
 /// return `None`, and the caller asks for the value explicitly rather than guessing.

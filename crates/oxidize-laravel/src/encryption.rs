@@ -102,7 +102,7 @@ pub struct AppKey {
 impl AppKey {
     /// Builds the key from the values PHP reads: `APP_KEY`, the cipher, and `APP_PREVIOUS_KEYS`.
     ///
-    /// PHP Laravel 13 hardcodes the cipher in `config/app.php` and has no `APP_CIPHER`, so `None`
+    /// Laravel PHP 13 hardcodes the cipher in `config/app.php` and has no `APP_CIPHER`, so `None`
     /// means [`Cipher::DEFAULT`]. `APP_PREVIOUS_KEYS` is comma separated, as in
     /// `config/app.php` (`array_filter(explode(',', ...))`).
     pub fn from_env(

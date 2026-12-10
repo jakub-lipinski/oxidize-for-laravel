@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Schema;
  *
  * - oxidize_messages: messages from Oxidize::toRust() waiting for the Rust app.
  * - oxidize_failed_jobs: the Rust app's failed jobs (set DB_QUEUE_FAILED_TABLE=oxidize_failed_jobs
- *   in the Rust app). Laravel for Rust's failed_jobs has different columns from PHP's
+ *   in the Rust app). Laravel Rust's failed_jobs has different columns from PHP's
  *   (job_id and error instead of uuid and exception), so the two can't share a table.
  */
 return new class extends Migration
@@ -27,7 +27,7 @@ return new class extends Migration
             $table->unsignedInteger('created_at');
         });
 
-        // The columns of Laravel for Rust's own failed_jobs table (`queue::tables!`)...
+        // The columns of Laravel Rust's own failed_jobs table (`queue::tables!`)...
         Schema::create('oxidize_failed_jobs', function (Blueprint $table) {
             $table->id();
             $table->string('job_id', 36)->unique();

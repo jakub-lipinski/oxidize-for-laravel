@@ -1,6 +1,6 @@
 ---
 name: oxidize-moving-routes-to-rust
-description: Moves a route from the Laravel PHP app to the Laravel for Rust app with Oxidize, one path at a time, and checks that both versions answer the same. Use when porting an endpoint or page to Rust, adding a new Rust route on the shared domain, or moving a route back to PHP.
+description: Moves a route from the Laravel PHP app to the Laravel Rust app with Oxidize, one path at a time, and checks that both versions answer the same. Use when porting an endpoint or page to Rust, adding a new Rust route on the shared domain, or moving a route back to PHP.
 ---
 
 # Moving a route to Rust
@@ -11,7 +11,7 @@ The Rust app's router is the only list of routes that move. A route defined in R
 
 - Read the PHP implementation end to end: route, middleware, controller, Form Request, policies, queries, resources and views. Note what it reads from the session or the logged-in user, which tables it touches and what it queues.
 - Pick a route whose work Rust can do on its own: reads from the shared database, the PHP session and user, and queue messages back to PHP. Keep in PHP anything that depends on broadcasting auth, Livewire or Inertia state, or code you'd have to port in bulk.
-- Find the Laravel for Rust APIs in the Rust app's version-matched docs (its `writing-laravel-rust-apps` skill). Don't port PHP code line by line.
+- Find the Laravel Rust APIs in the Rust app's version-matched docs (its `writing-laravel-rust-apps` skill). Don't port PHP code line by line.
 
 ## Steps
 

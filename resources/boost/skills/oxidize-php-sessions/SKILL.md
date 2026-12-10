@@ -1,6 +1,6 @@
 ---
 name: oxidize-php-sessions
-description: Reads, and with an explicit opt-in writes, the Laravel PHP app's session from Laravel for Rust handlers with Oxidize's PhpSession extractor. Use when a Rust route needs data PHP keeps in the session (cart, locale, flash messages, url.intended), or when session values look missing, stale or empty in Rust.
+description: Reads, and with an explicit opt-in writes, the Laravel PHP app's session from Laravel Rust handlers with Oxidize's PhpSession extractor. Use when a Rust route needs data PHP keeps in the session (cart, locale, flash messages, url.intended), or when session values look missing, stale or empty in Rust.
 ---
 
 # PHP sessions in Rust

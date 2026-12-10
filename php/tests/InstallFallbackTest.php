@@ -1,6 +1,6 @@
 <?php
 
-/** The web routes of a new Laravel for Rust app, by framework version. */
+/** The web routes of a new Laravel Rust app, by framework version. */
 dataset('starter web routes', [
     '0.1.4' => [<<<'RUST'
         use laravel::prelude::*;

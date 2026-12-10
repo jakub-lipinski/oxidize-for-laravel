@@ -1,6 +1,6 @@
 ---
 name: oxidize-shared-database
-description: Works with the database the Laravel PHP app and the Laravel for Rust app share under Oxidize, generating Rust models from PHP tables with laravel oxidize:import and keeping them in sync with PHP migrations. Use when adding or changing a table or column, creating Rust models for existing tables, writing queries in Rust against PHP data, or when Rust models drift from the schema.
+description: Works with the database the Laravel PHP app and the Laravel Rust app share under Oxidize, generating Rust models from PHP tables with laravel oxidize:import and keeping them in sync with PHP migrations. Use when adding or changing a table or column, creating Rust models for existing tables, writing queries in Rust against PHP data, or when Rust models drift from the schema.
 ---
 
 # The shared database

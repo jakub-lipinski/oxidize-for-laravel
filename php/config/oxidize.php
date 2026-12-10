@@ -7,7 +7,7 @@ return [
     | Rust app
     |--------------------------------------------------------------------------
     |
-    | The Laravel for Rust app lives in rust_path (./rust by default), and
+    | The Laravel Rust app lives in rust_path (./rust by default), and
     | `php artisan oxidize:manifest` writes this app's resolved settings to
     | the manifest file it reads. The manifest never contains secrets.
     |

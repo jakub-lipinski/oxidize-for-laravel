@@ -240,7 +240,7 @@ class Shadow
 
     /**
      * A redirect target without its scheme and host: PHP's redirect() writes absolute URLs,
-     * while Laravel for Rust's Redirect::to() keeps the path it was given.
+     * while Laravel Rust's Redirect::to() keeps the path it was given.
      */
     protected function location(?string $location): ?string
     {

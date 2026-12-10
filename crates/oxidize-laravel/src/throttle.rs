@@ -18,7 +18,7 @@
 //!     .middleware(PhpThrottle::named("api", PhpLimit::per_minute(60).by_user_or_ip()));
 //! ```
 //!
-//! Laravel for Rust's own `Throttle` uses a token bucket in the Rust cache, so it can't share a
+//! Laravel Rust's own `Throttle` uses a token bucket in the Rust cache, so it can't share a
 //! limit with PHP. `throttleWithRedis()` (PHP's `ThrottleRequestsWithRedis`) counts differently
 //! too and isn't supported.
 //!

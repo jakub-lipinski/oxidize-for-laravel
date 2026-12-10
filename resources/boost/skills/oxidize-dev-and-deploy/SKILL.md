@@ -1,11 +1,11 @@
 ---
 name: oxidize-dev-and-deploy
-description: Runs the Laravel PHP app and the Laravel for Rust app together in development with php artisan oxidize:dev, and deploys both behind one domain with proxy rules from php artisan oxidize:proxy, the manifest and the Rust binary. Use when starting or debugging the local setup, writing Nginx, Caddy or Traefik config, Docker or systemd units, CI checks, or a deploy script for an app that uses Oxidize.
+description: Runs the Laravel PHP app and the Laravel Rust app together in development with php artisan oxidize:dev, and deploys both behind one domain with proxy rules from php artisan oxidize:proxy, the manifest and the Rust binary. Use when starting or debugging the local setup, writing Nginx, Caddy or Traefik config, Docker or systemd units, CI checks, or a deploy script for an app that uses Oxidize.
 ---
 
 # Running and deploying both apps
 
-There are always two applications: the PHP app (PHP-FPM, FrankenPHP or Octane) and the Laravel for Rust binary, each with its own queue worker. Oxidize connects them; it doesn't merge them into one process.
+There are always two applications: the PHP app (PHP-FPM, FrankenPHP or Octane) and the Laravel Rust binary, each with its own queue worker. Oxidize connects them; it doesn't merge them into one process.
 
 ## Development
 
@@ -18,7 +18,7 @@ php artisan oxidize:dev --no-herd       # use php artisan serve even when Herd s
 It regenerates the manifest, starts `php artisan serve` (or uses the Herd site) and `laravel dev` in `rust/`, and prints one URL. Rust serves its own routes there and passes every other request to PHP (front-door mode, `OXIDIZE_FRONT_DOOR`), with methods, headers, cookies, bodies, redirects and WebSocket upgrades intact. `laravel dev` rebuilds Rust on save and runs `queue:work oxidize`. Logs are prefixed `[php]` and `[rust]`. Ctrl+C stops everything.
 
 - Always open the one URL, not PHP's own port, which only serves PHP: Rust routes get PHP's 404 there.
-- `laravel` must be the Laravel CLI for Rust. Herd and the Composer installer also ship a `laravel` command: `laravel --version` must print `Laravel CLI`.
+- `laravel` must be the Laravel Rust CLI. Herd and the Composer installer also ship a `laravel` command: `laravel --version` must print `Laravel CLI`.
 - Don't start the Rust app from your own PHP process: Laravel's PHP `.env` leaks into child processes and the Rust app refuses some of its values. `oxidize:dev` cleans that environment for you.
 
 ## Production

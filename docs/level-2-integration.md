@@ -137,7 +137,7 @@ pub async fn index(cache: Inject<PhpCache>) -> laravel::Result<Json<Vec<String>>
 }
 ```
 
-`get`, `put`, `add`, `increment`, `forget`, `has` and `remember` behave like PHP's `Cache` facade on your default store, and `cache.store("redis")` picks another one. Oxidize supports the `database` and `redis` stores, with PHP's prefixes and `serialize()` format, so `Cache::get('categories')` in PHP reads what Rust wrote. Values go through JSON on the Rust side, into any type with `Serialize` and `Deserialize`. Laravel for Rust models don't derive `Deserialize`, so cache plain values or your own structs. An entry that holds a PHP object, such as an Eloquent model or a collection, can't become a Rust type either. Cache arrays (`->toArray()`) for entries both apps share, or read the raw value with `get_value`.
+`get`, `put`, `add`, `increment`, `forget`, `has` and `remember` behave like PHP's `Cache` facade on your default store, and `cache.store("redis")` picks another one. Oxidize supports the `database` and `redis` stores, with PHP's prefixes and `serialize()` format, so `Cache::get('categories')` in PHP reads what Rust wrote. Values go through JSON on the Rust side, into any type with `Serialize` and `Deserialize`. Laravel Rust models don't derive `Deserialize`, so cache plain values or your own structs. An entry that holds a PHP object, such as an Eloquent model or a collection, can't become a Rust type either. Cache arrays (`->toArray()`) for entries both apps share, or read the raw value with `get_value`.
 
 Nothing writes to the PHP cache unless your code calls a method that writes.
 
@@ -157,11 +157,11 @@ route
     .middleware(PhpThrottle::named("api", PhpLimit::per_minute(60).by_user_or_ip()));
 ```
 
-For a named limiter, repeat the limits your PHP `RateLimiter::for()` returns. The counters live in `cache.limiter`, or the default store, which must be `database` or `redis`. Both apps must agree on the client's IP address, so trust the same proxies in both. Laravel for Rust's own `Throttle` counts differently and can't share a limit with PHP, and neither can PHP's `throttleWithRedis()`.
+For a named limiter, repeat the limits your PHP `RateLimiter::for()` returns. The counters live in `cache.limiter`, or the default store, which must be `database` or `redis`. Both apps must agree on the client's IP address, so trust the same proxies in both. Laravel Rust's own `Throttle` counts differently and can't share a limit with PHP, and neither can PHP's `throttleWithRedis()`.
 
 ## Models
 
-Generate Laravel for Rust models from tables PHP's migrations created:
+Generate Laravel Rust models from tables PHP's migrations created:
 
 ```sh
 cd rust
@@ -170,7 +170,7 @@ laravel oxidize:import --all
 laravel oxidize:import --all --check   # exits with 1 when the models drifted from the schema
 ```
 
-Declare the generated modules in `src/models/mod.rs`. PHP owns the schema: never run `laravel migrate` against the shared database. Laravel for Rust records migrations in a table named `migrations`, like PHP, so Rust migrations need their own database or schema.
+Declare the generated modules in `src/models/mod.rs`. PHP owns the schema: never run `laravel migrate` against the shared database. Laravel Rust records migrations in a table named `migrations`, like PHP, so Rust migrations need their own database or schema.
 
 ## Queues
 

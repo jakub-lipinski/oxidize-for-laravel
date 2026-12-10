@@ -36,7 +36,7 @@ class DevCommand extends Command
             return self::FAILURE;
         }
         if ($toolchain->laravelCli() === null) {
-            $this->components->error('The Laravel CLI for Rust was not found.');
+            $this->components->error('The Laravel Rust CLI was not found.');
             $this->line($toolchain->installInstructions());
 
             return self::FAILURE;

@@ -12,7 +12,7 @@ use Oxidize\Jobs\HandleRustMessage;
 use stdClass;
 
 /**
- * The message bridge between this app and the Laravel for Rust app. Messages travel in a
+ * The message bridge between this app and the Laravel Rust app. Messages travel in a
  * neutral envelope: {"v":1,"id":uuid,"name":"orders.confirmation","payload":{...},"attempts":n,"created_at":unix}.
  */
 class Oxidize

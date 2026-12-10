@@ -25,7 +25,7 @@ shop.example.com {
 }
 ```
 
-`handle` leaves the URI intact. Laravel for Rust closes a connection after 75 idle seconds (`SERVER_IDLE_TIMEOUT`), and Caddy would keep it for two minutes, so `keepalive 60s` closes it on Caddy's side first. Otherwise a request can go out on a connection Rust is closing and get a 502. When moving the route back to PHP in the demo, remove the Rust block. PHP implements the same search routes. [Caddy handle reference](https://caddyserver.com/docs/caddyfile/directives/handle)
+`handle` leaves the URI intact. Laravel Rust closes a connection after 75 idle seconds (`SERVER_IDLE_TIMEOUT`), and Caddy would keep it for two minutes, so `keepalive 60s` closes it on Caddy's side first. Otherwise a request can go out on a connection Rust is closing and get a 502. When moving the route back to PHP in the demo, remove the Rust block. PHP implements the same search routes. [Caddy handle reference](https://caddyserver.com/docs/caddyfile/directives/handle)
 
 ## Nginx
 

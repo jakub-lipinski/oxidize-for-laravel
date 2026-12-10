@@ -1,6 +1,6 @@
 {
     "name": "jakub-lipinski/oxidize-for-laravel",
-    "description": "Run a Laravel app and a Laravel for Rust app side by side, and move routes to Rust one at a time.",
+    "description": "Run a Laravel app and a Laravel Rust app side by side, and move routes to Rust one at a time.",
     "keywords": ["laravel", "rust", "migration", "strangler-fig"],
     "type": "library",
     "license": "MIT",
