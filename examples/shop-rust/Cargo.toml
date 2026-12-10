@@ -10,7 +10,7 @@ publish = false
 name = "app"
 
 [dependencies]
-laravel-rust = { version = "0.2", features = ["database-sqlite", "database-mysql", "redis", "sqs"] }
+laravel-rust = { version = "0.3", features = ["database-sqlite", "database-mysql", "redis", "sqs"] }
 oxidize-laravel = { path = "../../crates/oxidize-laravel", features = ["database-sqlite", "database-mysql"] }
 mimalloc = "0.1"
 serde = { version = "1", features = ["derive"] }

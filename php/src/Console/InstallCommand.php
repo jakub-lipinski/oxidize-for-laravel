@@ -458,7 +458,7 @@ class InstallCommand extends Command
         if ($driver === 'sqlite') {
             $path = (string) ($connection['database'] ?? database_path('database.sqlite'));
 
-            // sqlx reads sqlite://D:/path on Windows, with forward slashes...
+            // Laravel for Rust reads sqlite://D:/path on Windows, with forward slashes...
             return 'sqlite://'.str_replace('\\', '/', realpath($path) ?: $path);
         }
 

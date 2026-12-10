@@ -3,7 +3,7 @@ mod doctor;
 mod import;
 
 #[cfg(feature = "database")]
-fn database(connection: Option<&str>) -> laravel::Result<laravel::db::AnyConnection> {
+fn database(connection: Option<&str>) -> laravel::Result<laravel::db::Connection> {
     match connection {
         Some(name) => laravel::db::connection(name),
         None => laravel::db::default_connection(),

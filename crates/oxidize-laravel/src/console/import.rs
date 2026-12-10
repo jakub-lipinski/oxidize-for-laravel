@@ -6,7 +6,7 @@ use std::path::Path;
 
 use laravel::console::{Console, command};
 use laravel::db::{
-    AnyConnection, Driver,
+    Connection, Driver,
     schema::{Column, Table},
 };
 use laravel::str::Str;
@@ -255,7 +255,7 @@ impl Model {
         )
     }
 
-    async fn inspect(db: &AnyConnection, table: &Table) -> laravel::Result<Option<Self>> {
+    async fn inspect(db: &Connection, table: &Table) -> laravel::Result<Option<Self>> {
         let name = qualified(table);
         let columns = db.schema().columns(&name).await?;
         let indexes = db.schema().indexes(&name).await?;
@@ -515,7 +515,7 @@ impl ForeignKey {
     }
 }
 
-async fn foreign_keys(db: &AnyConnection, table: &Table) -> laravel::Result<Vec<ForeignKey>> {
+async fn foreign_keys(db: &Connection, table: &Table) -> laravel::Result<Vec<ForeignKey>> {
     if db.driver() == Driver::Sqlite {
         // Schema::foreign_keys in 0.1.2 cannot decode the NULL target for REFERENCES table.
         let name = &table.name;
