@@ -13,5 +13,6 @@
     {"methods":["GET","HEAD"],"uri":"/{{draft}}","domain":null,"handler":"app::http::handlers::drafts::index","middleware":[]},
     {"methods":["GET","HEAD"],"uri":"/dashboard","domain":"{account}.example.com","handler":"app::http::handlers::dashboard::show","middleware":[]},
     {"methods":["POST"],"uri":"/broadcasting/auth","domain":null,"handler":"laravel::broadcast::channels::Channels","middleware":[]},
-    {"methods":["ANY"],"uri":"/{fallback}","domain":null,"handler":"oxidize_laravel::front_door::proxy","middleware":[]}
+    {"methods":["GET","HEAD"],"uri":"/{fallback}","domain":null,"handler":"oxidize_laravel::front_door::proxy","middleware":[]},
+    {"methods":["ANY"],"uri":"/{*path}","domain":null,"handler":"oxidize_laravel::front_door::proxy","middleware":[]}
 ]

@@ -51,8 +51,8 @@ it('sends exactly the Rust paths to Rust', function (string $path, bool $rust) {
 it('leaves fallbacks and framework routes to PHP', function () {
     [$included, $skipped] = (new ProxyConfig(proxyRoutes()))->partition();
 
-    expect(array_column($skipped, 'uri'))->toBe(['/broadcasting/auth', '/{fallback}'])
-        ->and(array_column($included, 'uri'))->not->toContain('/{fallback}');
+    expect(array_column($skipped, 'uri'))->toBe(['/broadcasting/auth', '/{fallback}', '/{*path}'])
+        ->and(array_column($included, 'uri'))->not->toContain('/{fallback}')->not->toContain('/{*path}');
 
     [$included] = (new ProxyConfig(proxyRoutes(), includeFramework: true))->partition();
     expect(array_column($included, 'uri'))->toContain('/broadcasting/auth');

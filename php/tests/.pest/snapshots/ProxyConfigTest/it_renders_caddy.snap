@@ -18,6 +18,7 @@
 # Left to PHP:
 #   /broadcasting/auth (framework route (laravel::broadcast::channels::Channels); add --include-framework to send it to Rust)
 #   /{fallback} (fallback: unmatched paths go to PHP)
+#   /{*path} (fallback: unmatched paths go to PHP)
 
 shop.test {
 	@rust {

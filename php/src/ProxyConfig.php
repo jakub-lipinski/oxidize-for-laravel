@@ -44,7 +44,9 @@ class ProxyConfig
             $uri = (string) $route['uri'];
             $handler = (string) ($route['handler'] ?? '');
 
-            if (str_contains($uri, '{fallback}')) {
+            // Front-door mode adds a catch-all route next to its fallback (Laravel for Rust 0.3
+            // fallbacks answer only GET and HEAD).
+            if (str_contains($uri, '{fallback}') || $handler === 'oxidize_laravel::front_door::proxy') {
                 $skipped[] = ['uri' => $uri, 'reason' => 'fallback: unmatched paths go to PHP'];
 
                 continue;
