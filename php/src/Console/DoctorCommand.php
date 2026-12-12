@@ -342,7 +342,9 @@ class DoctorCommand extends Command
                 $exists = false;
             }
             if (! $exists) {
-                $this->result('Queue bridge', 'fail', 'The '.($rustQueue['table'] ?? 'oxidize_messages').' table is missing.', 'Run: php artisan migrate');
+                // Only Oxidize::toRust() needs the table, so an app that doesn't send messages to
+                // Rust is fine without it.
+                $this->result('Queue bridge', 'skip', 'The '.($rustQueue['table'] ?? 'oxidize_messages').' table is missing, so PHP can\'t send messages to Rust yet.', 'Run: php artisan migrate');
 
                 return;
             }

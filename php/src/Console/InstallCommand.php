@@ -4,6 +4,7 @@ namespace Oxidize\Console;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Oxidize\Manifest;
 use Oxidize\Oxidize;
 use Oxidize\RustApp;
@@ -19,7 +20,8 @@ class InstallCommand extends Command
     protected $signature = 'oxidize:install
         {--force : Regenerate the scaffolded routes, provider registration and Rust .env settings}
         {--skip-build : Do not run cargo build at the end}
-        {--crate-path= : Use a local oxidize-laravel checkout instead of crates.io (for development)}';
+        {--crate-path= : Use a local oxidize-laravel checkout instead of crates.io (for development)}
+        {--migrate : Create the Oxidize tables without asking}';
 
     protected $description = 'Create the Laravel Rust app in ./rust and connect it to this app';
 
@@ -58,6 +60,9 @@ class InstallCommand extends Command
         if (! $this->confirmUnusualSetup($detected)) {
             return self::FAILURE;
         }
+
+        // Asked now, so the slow part below runs without anyone at the keyboard.
+        $this->createTables();
 
         // 3. The Rust app, from the official installer.
         $rust = $manifest->rustPath();
@@ -124,6 +129,8 @@ class InstallCommand extends Command
 
         $this->newLine();
         $this->components->info('Next: php artisan oxidize:dev');
+        $this->line('  For production, php artisan oxidize:proxy nginx (or caddy, traefik) writes the proxy rules.');
+        $this->line('  php artisan oxidize:doctor checks the whole setup.');
 
         return self::SUCCESS;
     }
@@ -192,6 +199,48 @@ class InstallCommand extends Command
         }
 
         return true;
+    }
+
+    /**
+     * The tables from this package's migration: oxidize_messages, where Oxidize::toRust() leaves
+     * messages for the Rust worker, and oxidize_failed_jobs. Creating them changes the PHP
+     * app's schema, so the installer asks, and runs only this migration, never others pending.
+     */
+    private function createTables(): void
+    {
+        $connection = config('oxidize.rust_queue.connection');
+        $table = config('oxidize.rust_queue.table', 'oxidize_messages');
+        try {
+            $schema = Schema::connection($connection);
+            if ($schema->hasTable($table) && $schema->hasTable('oxidize_failed_jobs')) {
+                return;
+            }
+        } catch (Throwable $e) {
+            $this->components->warn("Could not check for the Oxidize tables: {$e->getMessage()}");
+
+            return;
+        }
+
+        if (! $this->option('migrate')) {
+            if (! $this->input->isInteractive()) {
+                $this->components->warn("Skipped the Oxidize tables ($table and oxidize_failed_jobs). Add --migrate to create them.");
+
+                return;
+            }
+
+            $this->components->info("Rust reads messages from PHP (Oxidize::toRust) from two new tables: $table and oxidize_failed_jobs.");
+            if (! confirm('Create them now?', default: true)) {
+                $this->components->info('Skipped. Create them later with: php artisan migrate');
+
+                return;
+            }
+        }
+
+        $this->call('migrate', [
+            '--path' => realpath(__DIR__.'/../../database/migrations'),
+            '--realpath' => true,
+            '--force' => true,
+        ]);
     }
 
     private function addCrate(string $rust, string $feature): bool
