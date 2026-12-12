@@ -72,6 +72,131 @@ class RustApp
         }
     }
 
+    /**
+     * The Rust app's own settings, written by oxidize:install and, on a server without
+     * rust/.env, by oxidize:deploy: the PHP app's key and database, and a session, cache and
+     * queue of its own so it never writes Rust payloads into the PHP tables. Once written,
+     * rust/.env belongs to you: only $force writes these again.
+     *
+     * @return bool Whether the file changed.
+     */
+    public static function connectEnv(string $rust, bool $force = false): bool
+    {
+        $marker = '# Connected to the PHP app by php artisan oxidize:install';
+        if (is_file($rust.'/.env') && str_contains((string) file_get_contents($rust.'/.env'), $marker) && ! $force) {
+            return false;
+        }
+
+        $connection = config('database.connections.'.config('database.default'));
+        $changed = self::setEnv($rust, [
+            // Secrets under the PHP app's own names, so both apps decrypt each other's cookies...
+            'APP_KEY' => (string) config('app.key'),
+            'APP_PREVIOUS_KEYS' => implode(',', (array) config('app.previous_keys', [])),
+            'APP_URL' => (string) config('app.url'),
+            'DB_CONNECTION' => match ($connection['driver'] ?? 'sqlite') {
+                'mysql', 'mariadb' => 'mysql',
+                'pgsql' => 'postgres',
+                default => 'sqlite',
+            },
+            'DATABASE_URL' => self::databaseUrl($connection),
+            'REDIS_URL' => self::redisUrl(),
+            'SESSION_DRIVER' => 'cookie',
+            'SESSION_COOKIE' => config('session.cookie').'-rust',
+            'CACHE_STORE' => 'memory',
+            'QUEUE_CONNECTION' => 'sync',
+            'DB_QUEUE_FAILED_TABLE' => 'oxidize_failed_jobs',
+        ]);
+
+        $env = (string) file_get_contents($rust.'/.env');
+        if (! str_contains($env, $marker)) {
+            file_put_contents($rust.'/.env', "$marker\n$env");
+            $changed = true;
+        }
+
+        return $changed;
+    }
+
+    /**
+     * Sets KEY=value lines in rust/.env, starting from .env.example when it doesn't exist.
+     *
+     * @param  array<string, string>  $settings
+     * @return bool Whether the file changed.
+     */
+    public static function setEnv(string $rust, array $settings): bool
+    {
+        $file = $rust.'/.env';
+        if (! is_file($file)) {
+            copy($rust.'/.env.example', $file);
+        }
+
+        $original = $env = (string) file_get_contents($file);
+        foreach ($settings as $key => $value) {
+            $line = $key.'='.self::envValue($value);
+            $env = preg_match("/^$key=.*$/m", $env)
+                ? preg_replace("/^$key=.*$/m", addcslashes($line, '\\$'), $env, 1)
+                : rtrim($env)."\n$line\n";
+        }
+        if ($env === $original) {
+            return false;
+        }
+        file_put_contents($file, $env);
+
+        return true;
+    }
+
+    private static function databaseUrl(array $connection): string
+    {
+        $driver = $connection['driver'] ?? 'sqlite';
+        if ($driver === 'sqlite') {
+            $path = (string) ($connection['database'] ?? database_path('database.sqlite'));
+
+            // Laravel Rust reads sqlite://D:/path on Windows, with forward slashes...
+            return 'sqlite://'.str_replace('\\', '/', realpath($path) ?: $path);
+        }
+
+        if (! empty($connection['url'])) {
+            return (string) $connection['url'];
+        }
+
+        $scheme = match ($driver) {
+            'pgsql' => 'postgres',
+            default => 'mysql',
+        };
+        $credentials = rawurlencode((string) ($connection['username'] ?? ''));
+        if (($connection['password'] ?? '') !== '') {
+            $credentials .= ':'.rawurlencode((string) $connection['password']);
+        }
+
+        return sprintf(
+            '%s://%s@%s:%s/%s',
+            $scheme,
+            $credentials,
+            $connection['host'] ?? '127.0.0.1',
+            $connection['port'] ?? ($scheme === 'postgres' ? 5432 : 3306),
+            $connection['database'] ?? '',
+        );
+    }
+
+    private static function redisUrl(): string
+    {
+        $redis = (array) config('database.redis.default');
+        if (! empty($redis['url'])) {
+            return (string) $redis['url'];
+        }
+
+        $credentials = '';
+        if (($redis['password'] ?? '') !== '' && $redis['password'] !== null) {
+            $credentials = rawurlencode((string) ($redis['username'] ?? '')).':'.rawurlencode((string) $redis['password']).'@';
+        }
+
+        return sprintf('redis://%s%s:%s', $credentials, $redis['host'] ?? '127.0.0.1', $redis['port'] ?? 6379);
+    }
+
+    private static function envValue(string $value): string
+    {
+        return preg_match('/[\s#"\'$]/', $value) ? '"'.addcslashes($value, '"\\$').'"' : $value;
+    }
+
     /** The oxidize-laravel version in the Rust app's Cargo.lock, or null. */
     public static function crateVersion(string $rust): ?string
     {

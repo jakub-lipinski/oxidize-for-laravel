@@ -4,6 +4,7 @@ namespace Oxidize;
 
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Route;
+use Oxidize\Console\DeployCommand;
 use Oxidize\Console\DevCommand;
 use Oxidize\Console\DoctorCommand;
 use Oxidize\Console\FixturesCommand;
@@ -54,6 +55,7 @@ class OxidizeServiceProvider extends ServiceProvider
                 ShadowCommand::class,
                 JobsCommand::class,
                 ImportCommand::class,
+                DeployCommand::class,
             ]);
         }
     }

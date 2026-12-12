@@ -95,7 +95,7 @@ class InstallCommand extends Command
         $this->registerProviders($rust);
         $this->mapUsersTable($rust, $detected['table']);
         $this->scaffoldRoutes($rust);
-        $this->configureRustEnv($rust, $detected);
+        $this->configureRustEnv($rust);
         $this->workOxidizeQueue($rust);
         $this->addAgentSkills($rust);
 
@@ -129,8 +129,8 @@ class InstallCommand extends Command
 
         $this->newLine();
         $this->components->info('Next: php artisan oxidize:dev');
-        $this->line('  For production, php artisan oxidize:proxy nginx (or caddy, traefik) writes the proxy rules.');
-        $this->line('  php artisan oxidize:doctor checks the whole setup.');
+        $this->line('  On the server: php artisan oxidize:deploy builds the Rust app and writes its Supervisor and');
+        $this->line('  systemd configs, and php artisan oxidize:proxy nginx (or caddy, traefik) the proxy rules.');
 
         return self::SUCCESS;
     }
@@ -384,60 +384,9 @@ class InstallCommand extends Command
         $this->changes[] = 'Added /oxidize/health and /oxidize/whoami to src/routes/web.rs';
     }
 
-    /**
-     * The Rust app's own settings: the PHP app's key and database, and a session, cache and queue
-     * of its own so it never writes Rust payloads into the PHP tables.
-     */
-    private function configureRustEnv(string $rust, array $detected): void
+    private function configureRustEnv(string $rust): void
     {
-        $file = $rust.'/.env';
-        if (! is_file($file)) {
-            copy($rust.'/.env.example', $file);
-        }
-
-        $connection = config('database.connections.'.config('database.default'));
-        $phpKey = (string) config('app.key');
-        $cookie = (string) config('session.cookie');
-
-        $settings = [
-            // Secrets under the PHP app's own names, so both apps decrypt each other's cookies...
-            'APP_KEY' => $phpKey,
-            'APP_PREVIOUS_KEYS' => implode(',', (array) config('app.previous_keys', [])),
-            'APP_URL' => (string) config('app.url'),
-            'DB_CONNECTION' => match ($detected['database']) {
-                'mysql', 'mariadb' => 'mysql',
-                'pgsql' => 'postgres',
-                default => 'sqlite',
-            },
-            'DATABASE_URL' => $this->databaseUrl($connection),
-            'REDIS_URL' => $this->redisUrl(),
-            'SESSION_DRIVER' => 'cookie',
-            'SESSION_COOKIE' => $cookie.'-rust',
-            'CACHE_STORE' => 'memory',
-            'QUEUE_CONNECTION' => 'sync',
-            'DB_QUEUE_FAILED_TABLE' => 'oxidize_failed_jobs',
-        ];
-
-        // Once set, rust/.env belongs to you: re-running only rewrites it with --force...
-        $marker = '# Connected to the PHP app by php artisan oxidize:install';
-        $env = file_get_contents($file);
-        if (str_contains($env, $marker) && ! $this->option('force')) {
-            return;
-        }
-
-        $original = $env;
-        foreach ($settings as $key => $value) {
-            $line = $key.'='.self::envValue($value);
-            $env = preg_match("/^$key=.*$/m", $env)
-                ? preg_replace("/^$key=.*$/m", addcslashes($line, '\\$'), $env, 1)
-                : rtrim($env)."\n$line\n";
-        }
-        if (! str_contains($env, $marker)) {
-            $env = "$marker\n$env";
-        }
-
-        if ($env !== $original) {
-            file_put_contents($file, $env);
+        if (RustApp::connectEnv($rust, (bool) $this->option('force'))) {
             $this->changes[] = 'Set the PHP app key, database, and a separate session, cache and queue in rust/.env';
         }
     }
@@ -499,59 +448,6 @@ class InstallCommand extends Command
             file_put_contents($agents, $updated);
             $this->changes[] = 'Described Oxidize in the Rust app\'s AGENTS.md';
         }
-    }
-
-    private function databaseUrl(array $connection): string
-    {
-        $driver = $connection['driver'] ?? 'sqlite';
-        if ($driver === 'sqlite') {
-            $path = (string) ($connection['database'] ?? database_path('database.sqlite'));
-
-            // Laravel Rust reads sqlite://D:/path on Windows, with forward slashes...
-            return 'sqlite://'.str_replace('\\', '/', realpath($path) ?: $path);
-        }
-
-        if (! empty($connection['url'])) {
-            return (string) $connection['url'];
-        }
-
-        $scheme = match ($driver) {
-            'pgsql' => 'postgres',
-            default => 'mysql',
-        };
-        $credentials = rawurlencode((string) ($connection['username'] ?? ''));
-        if (($connection['password'] ?? '') !== '') {
-            $credentials .= ':'.rawurlencode((string) $connection['password']);
-        }
-
-        return sprintf(
-            '%s://%s@%s:%s/%s',
-            $scheme,
-            $credentials,
-            $connection['host'] ?? '127.0.0.1',
-            $connection['port'] ?? ($scheme === 'postgres' ? 5432 : 3306),
-            $connection['database'] ?? '',
-        );
-    }
-
-    private function redisUrl(): string
-    {
-        $redis = (array) config('database.redis.default');
-        if (! empty($redis['url'])) {
-            return (string) $redis['url'];
-        }
-
-        $credentials = '';
-        if (($redis['password'] ?? '') !== '' && $redis['password'] !== null) {
-            $credentials = rawurlencode((string) ($redis['username'] ?? '')).':'.rawurlencode((string) $redis['password']).'@';
-        }
-
-        return sprintf('redis://%s%s:%s', $credentials, $redis['host'] ?? '127.0.0.1', $redis['port'] ?? 6379);
-    }
-
-    private static function envValue(string $value): string
-    {
-        return preg_match('/[\s#"\'$]/', $value) ? '"'.addcslashes($value, '"\\$').'"' : $value;
     }
 
     private function ignore(string $gitignore, string $entry): void
