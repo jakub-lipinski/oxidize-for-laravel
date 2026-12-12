@@ -308,6 +308,14 @@ mod worker {
         assert_eq!(messages_left().await, 0);
     }
 
+    /// Before the PHP app runs its migration, the worker finds nothing to do instead of failing.
+    #[laravel::test(app = app)]
+    async fn waits_quietly_for_a_missing_messages_table(app: Application) {
+        app.command("queue:work oxidize --stop-when-empty")
+            .await
+            .assert_successful();
+    }
+
     #[laravel::test(app = app)]
     async fn retries_with_the_jobs_own_tries(app: Application) {
         tables().await;

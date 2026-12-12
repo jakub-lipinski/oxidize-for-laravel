@@ -8,6 +8,7 @@
 //! app's jobs table.
 
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use laravel::container::Container;
@@ -27,6 +28,8 @@ const RUST_PAYLOAD_VERSION: u32 = 1;
 #[derive(Clone)]
 pub struct OxidizeDriver {
     storage: Arc<Storage>,
+    /// Whether the worker already said that the messages table is missing.
+    missing_table_reported: Arc<AtomicBool>,
 }
 
 enum Storage {
@@ -73,6 +76,7 @@ impl OxidizeDriver {
 
         Ok(Self {
             storage: Arc::new(storage),
+            missing_table_reported: Arc::new(AtomicBool::new(false)),
         })
     }
 }
@@ -129,7 +133,20 @@ impl Driver for OxidizeDriver {
             let reserved = match &*self.storage {
                 #[cfg(feature = "database")]
                 Storage::Database { connection, table } => {
-                    reserve_from_database(connection, table, queue).await?
+                    match reserve_from_database(connection, table, queue).await {
+                        Ok(reserved) => reserved,
+                        // The PHP app creates the table with its migration. Until then nothing
+                        // can arrive, so the worker waits quietly instead of failing every poll.
+                        Err(_) if !table_exists(connection, table).await => {
+                            if !self.missing_table_reported.swap(true, Ordering::Relaxed) {
+                                tracing::warn!(
+                                    "Oxidize: the {table} table doesn't exist yet, so messages from PHP can't arrive. Create it in the PHP app with: php artisan migrate"
+                                );
+                            }
+                            return Ok(None);
+                        }
+                        Err(error) => return Err(error),
+                    }
                 }
                 #[cfg(feature = "redis")]
                 Storage::Redis { prefix } => reserve_from_redis(prefix, queue).await?,
@@ -312,6 +329,20 @@ fn reservation(changed: u64) -> Reservation {
 
 fn lease_seconds() -> i64 {
     LEASE.as_secs().max(1) as i64
+}
+
+/// Whether the messages table exists. When that can't be checked either, the caller reports
+/// its original error.
+#[cfg(feature = "database")]
+async fn table_exists(connection: &Option<String>, table: &str) -> bool {
+    let db = match connection {
+        Some(name) => laravel::db::connection(name),
+        None => laravel::db::default_connection(),
+    };
+    match db {
+        Ok(db) => db.schema().has_table(table.to_owned()).await.unwrap_or(true),
+        Err(_) => true,
+    }
 }
 
 #[cfg(feature = "database")]
