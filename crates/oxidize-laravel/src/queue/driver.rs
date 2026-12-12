@@ -8,6 +8,7 @@
 //! app's jobs table.
 
 use std::sync::Arc;
+#[cfg(feature = "database")]
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
@@ -29,6 +30,7 @@ const RUST_PAYLOAD_VERSION: u32 = 1;
 pub struct OxidizeDriver {
     storage: Arc<Storage>,
     /// Whether the worker already said that the messages table is missing.
+    #[cfg(feature = "database")]
     missing_table_reported: Arc<AtomicBool>,
 }
 
@@ -76,6 +78,7 @@ impl OxidizeDriver {
 
         Ok(Self {
             storage: Arc::new(storage),
+            #[cfg(feature = "database")]
             missing_table_reported: Arc::new(AtomicBool::new(false)),
         })
     }
@@ -340,7 +343,11 @@ async fn table_exists(connection: &Option<String>, table: &str) -> bool {
         None => laravel::db::default_connection(),
     };
     match db {
-        Ok(db) => db.schema().has_table(table.to_owned()).await.unwrap_or(true),
+        Ok(db) => db
+            .schema()
+            .has_table(table.to_owned())
+            .await
+            .unwrap_or(true),
         Err(_) => true,
     }
 }
