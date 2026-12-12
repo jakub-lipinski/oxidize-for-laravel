@@ -116,7 +116,7 @@ The payload is deserialized into the job's fields. PHP stores the message in the
 
 ## Setup to check
 
-- `php artisan migrate` in the PHP app creates `oxidize_messages` and `oxidize_failed_jobs` (the package ships the migration).
+- `php artisan migrate` in the PHP app creates `oxidize_messages` and `oxidize_failed_jobs` (the package ships the migration); `oxidize:install` offers to create them. Until `oxidize_messages` exists, the Rust worker logs one warning and waits.
 - The Rust app has `DB_QUEUE_FAILED_TABLE=oxidize_failed_jobs` and `QUEUE_CONNECTION=sync` in `rust/.env` (`oxidize:install` sets both), so its own jobs never land in PHP's `jobs` table.
 - Production runs both workers: PHP's as before, and `laravel queue:work oxidize` for the Rust app.
 

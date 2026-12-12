@@ -1,6 +1,6 @@
 ---
 name: oxidize-dev-and-deploy
-description: Runs the Laravel PHP app and the Laravel Rust app together in development with php artisan oxidize:dev, and deploys both behind one domain with proxy rules from php artisan oxidize:proxy, the manifest and the Rust binary. Use when starting or debugging the local setup, writing Nginx, Caddy or Traefik config, Docker or systemd units, CI checks, or a deploy script for an app that uses Oxidize.
+description: Runs the Laravel PHP app and the Laravel Rust app together in development with php artisan oxidize:dev, and deploys both behind one domain with php artisan oxidize:deploy (release build, Supervisor and systemd configs) and proxy rules from php artisan oxidize:proxy. Use when starting or debugging the local setup, writing Nginx, Caddy or Traefik config, Supervisor or systemd units, Docker, CI checks, or a deploy script for an app that uses Oxidize.
 ---
 
 # Running and deploying both apps
@@ -42,8 +42,8 @@ php artisan oxidize:proxy traefik --php-upstream=http://php:8080 --rust-upstream
 
 1. Deploy the PHP app as usual. `composer install` runs the manifest hook (`oxidize:manifest --if-installed`), so `rust/oxidize.json` matches the release's PHP config. If Rust is built elsewhere, run `php artisan oxidize:manifest --path=<release>/rust/oxidize.json` there. The manifest is environment-specific and ignored by Git: generate it in every environment, never commit it.
 2. Run PHP migrations. They must be compatible with the Rust binary that's still running.
-3. Build the Rust app once per release: `cargo build --release` in `rust/`. Give the process the same `APP_KEY` and `APP_PREVIOUS_KEYS` as PHP, from the same secret store.
-4. Restart the Rust server and its worker (`queue:work oxidize`). Restart them whenever the manifest changes, because Rust reads it at boot. A broken manifest stops Rust from starting instead of serving with wrong settings.
+3. `php artisan oxidize:deploy`: builds the release binary, writes `rust/.env` on a server that has none (from the PHP app's key, database and Redis settings), sets `APP_ENV` and `APP_DEBUG` there to the PHP app's values, and writes `rust/deploy/supervisor.conf` plus `<name>.service` and `<name>-worker.service` for systemd. `--name` (default `APP_NAME` plus `-rust`), `--user`, `--skip-build`. It prints the one-time commands that link the files into Supervisor or systemd.
+4. Restart the Rust server and its worker (`queue:work oxidize`), such as `sudo supervisorctl restart shop-rust shop-rust-worker`. Restart them whenever the manifest changes, because Rust reads it at boot. A broken manifest stops Rust from starting instead of serving with wrong settings.
 5. Regenerate and reload the proxy config if Rust routes changed.
 6. Run `php artisan oxidize:doctor --rust-url=<rust> --url=<public url>` against the environment.
 
@@ -51,7 +51,7 @@ Keep the Composer package and the crate on the same minor version (`composer.jso
 
 ## Processes
 
-- Rust server: `rust/target/release/<binary>` with `SERVER_HOST` and `SERVER_PORT`, under systemd, Supervisor or its own container.
+- Rust server: `rust/target/release/<binary>` with `SERVER_HOST` and `SERVER_PORT`, under Supervisor or systemd (both written by `oxidize:deploy`) or its own container.
 - Rust worker: the same binary with `queue:work oxidize`.
 - PHP workers stay as they are; they run the messages Rust sends with `to_php(..)`.
 - Health checks: `/oxidize/health` (added by `oxidize:install`) or the unsigned `/_oxidize/probe`.

@@ -1,6 +1,6 @@
 ---
 name: oxidize-shared-database
-description: Works with the database the Laravel PHP app and the Laravel Rust app share under Oxidize, generating Rust models from PHP tables with laravel oxidize:import and keeping them in sync with PHP migrations. Use when adding or changing a table or column, creating Rust models for existing tables, writing queries in Rust against PHP data, or when Rust models drift from the schema.
+description: Works with the database the Laravel PHP app and the Laravel Rust app share under Oxidize, generating Rust models from PHP tables with php artisan oxidize:import and keeping them in sync with PHP migrations. Use when adding or changing a table or column, creating Rust models for existing tables, writing queries in Rust against PHP data, or when Rust models drift from the schema.
 ---
 
 # The shared database
@@ -15,14 +15,14 @@ The PHP app owns the schema. Every table and column change is a PHP migration, a
 
 ## Generating models from PHP tables
 
-Run in `rust/`:
+Run in the PHP app (in `rust/`, the same commands work as `laravel oxidize:import ...`):
 
 ```sh
-laravel oxidize:import products categories   # selected tables
-laravel oxidize:import --all                  # every table with a usable key
-laravel oxidize:import --all --check          # exit 1 when a model drifted from the schema (CI)
-laravel oxidize:import orders --force         # replace a model that differs
-laravel oxidize:import --connection=reporting invoices
+php artisan oxidize:import products categories   # selected tables
+php artisan oxidize:import --all                  # every table with a usable key
+php artisan oxidize:import --all --check          # exit 1 when a model drifted from the schema (CI)
+php artisan oxidize:import orders --force         # replace a model that differs
+php artisan oxidize:import --connection=reporting invoices
 ```
 
 It writes `src/models/<model>.rs` from the live schema (SQLite, MySQL/MariaDB or PostgreSQL): `#[model(table = "...")]`, field types with exact decimals and nullability, `#[column("...")]` where names differ, and `belongs_to` relations from foreign keys (and from `*_id` columns that match a table with an `id` key). Then declare each new module, and any module it references, in `src/models/mod.rs`.
@@ -40,7 +40,7 @@ What it can't do, so check by hand:
 
 1. Write the PHP migration (`php artisan make:migration`) and run it in the PHP app.
 2. Update the PHP model, factories and tests.
-3. In `rust/`, `laravel oxidize:import <table> --force`, then review the diff against your hand edits.
+3. `php artisan oxidize:import <table> --force`, then review the diff against your hand edits.
 4. Deploy so both apps tolerate both schemas: add columns as nullable or with defaults first, ship both apps, and drop or tighten later. During a deploy the old Rust binary still runs against the new schema.
 
 ## Writing from Rust

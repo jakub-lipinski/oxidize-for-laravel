@@ -15,7 +15,7 @@ The Rust app's router is the only list of routes that move. A route defined in R
 
 ## Steps
 
-1. **Models.** In `rust/`, generate models for the tables the route reads: `laravel oxidize:import products categories`. Declare the new modules in `src/models/mod.rs`. Don't write migrations: PHP owns the schema (see the `oxidize-shared-database` skill).
+1. **Models.** Generate models for the tables the route reads: `php artisan oxidize:import products categories`. Declare the new modules in `src/models/mod.rs`. Don't write migrations: PHP owns the schema (see the `oxidize-shared-database` skill).
 2. **Handler and route.** Add the handler under `src/http/handlers/` and register it in `src/routes/web.rs` (or `api.rs`) with the same path and parameters as the PHP route. `/posts/{post}` in PHP is `/posts/{post}` in Rust.
 3. **Who is calling.** For logged-in users or session data, use `PhpAuth` and `PhpSession`, and for Sanctum tokens `PhpSanctum` (see `oxidize-php-auth-and-csrf` and `oxidize-php-sessions`). For a POST from a PHP-rendered form, add `PhpCsrf` and skip the Rust `PreventRequestForgery`. A PHP `throttle` middleware becomes `PhpThrottle`, and cached data comes from `PhpCache` (see `oxidize-cache-and-rate-limits`).
 4. **Side effects.** Work that PHP does after the response (mail, notifications, jobs) goes back to PHP with `oxidize_laravel::to_php(..)` (see `oxidize-queue-bridge`).
