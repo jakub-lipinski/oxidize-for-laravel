@@ -2,6 +2,27 @@
 
 The Composer package `jakub-lipinski/oxidize-for-laravel` and the crate `oxidize-laravel` are released together with the same version number.
 
+## 0.5.1 (2026-12-13)
+
+Less to do by hand, from the first install to the production server. The installer creates the tables the queue bridge needs, and `oxidize:deploy` builds the Rust app for production and writes its Supervisor and systemd configs.
+
+### Added
+
+- `php artisan oxidize:deploy`, for the server's deploy script. It builds the release binary, sets `APP_ENV` and `APP_DEBUG` in `rust/.env` to the PHP app's values (a new Laravel Rust app starts with `APP_DEBUG=true`), and writes `rust/deploy/supervisor.conf` and two systemd units, which run the Rust server and its `queue:work oxidize` worker with this server's paths. On a server without `rust/.env`, it writes the file from the PHP app's key, database and Redis settings, as `oxidize:install` does. `--name`, `--user` and `--skip-build` adjust it, and it prints the commands that add the files to Supervisor or systemd.
+- `php artisan oxidize:import` runs the Rust app's `laravel oxidize:import` in `rust/` with the same arguments, so model generation starts from the PHP app like every other Oxidize command.
+- `oxidize:install --migrate` creates the Oxidize tables without asking.
+- A sixth gate script installs in the order the README gives, with no `migrate` before `oxidize:install`, then runs `oxidize:deploy` and the generated Supervisor config: the server answers, comes back after a kill, and the worker takes a message from PHP. On Linux CI it also starts the systemd units.
+
+### Changed
+
+- `oxidize:install` asks whether to create `oxidize_messages` and `oxidize_failed_jobs`, before the slow build, and runs only the package's own migration. Until now it never created them, so an app migrated before `composer require` had no tables. With `--no-interaction` it skips them and says how to add them.
+- `oxidize:install` ends with the commands for production: `oxidize:deploy` and `oxidize:proxy`.
+- `oxidize:doctor` reports a missing `oxidize_messages` table as skipped instead of failed, since only `Oxidize::toRust()` needs it.
+
+### Fixed
+
+- The Rust worker that `oxidize:dev` starts failed every few seconds with a database error while `oxidize_messages` didn't exist. It now logs one warning naming `php artisan migrate` and waits for the table.
+
 ## 0.5.0 (2026-12-10)
 
 Oxidize now runs on Laravel Rust 0.3. Forms and API requests reach PHP through `oxidize:dev` again, and the generated Caddy and Traefik configs match Rust's new idle timeout. Rust apps on Laravel Rust 0.2 can stay on Oxidize 0.4.
