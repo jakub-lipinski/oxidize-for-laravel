@@ -31,11 +31,12 @@ php artisan oxidize:dev
 - Points `rust/.env` at your database and your `APP_KEY`, and gives Rust its own session cookie, an in-memory cache and a `sync` queue, so it never writes into PHP's tables.
 - Writes `rust/oxidize.json`, the manifest of your PHP settings, and adds a Composer hook that rewrites it after every `composer install`.
 - Adds the Oxidize [skills for coding assistants](coding-assistants.md) to `rust/.agents/skills/` and an Oxidize section to `rust/AGENTS.md`.
+- Asks to create two tables in your database, `oxidize_messages` and `oxidize_failed_jobs`, which messages from PHP to Rust need (see [queues](level-2-integration.md#queues)). It runs only the package's own migration, never other pending ones.
 - Runs `cargo build` and a quick `oxidize:doctor`.
 
 Running it again changes nothing. Use `--force` to regenerate the scaffolded files and the Rust `.env` settings.
 
-The installer asks a question only when it can't detect the answer: a custom encrypter, a users table it can't find, or an unsupported session driver. With `--no-interaction` it uses the defaults.
+A typical app gets one question, about the tables, asked before the build so the rest runs on its own. It asks more only when it can't detect the answer: a custom encrypter, a users table it can't find, or an unsupported session driver. With `--no-interaction` it uses the defaults and skips the tables; `--migrate` creates them without asking.
 
 ## Run both apps
 
@@ -55,7 +56,7 @@ Every route defined in the Rust app is served by Rust. Every other request goes 
 Open `/oxidize/health` on that URL:
 
 ```json
-{"status":"ok","runtime":"rust","oxidize":"0.5.0"}
+{"status":"ok","runtime":"rust","oxidize":"0.5.1"}
 ```
 
 Log in through your PHP app on the same URL, then open `/oxidize/whoami`:

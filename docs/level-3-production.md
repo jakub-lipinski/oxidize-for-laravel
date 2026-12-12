@@ -66,39 +66,44 @@ Two things differ from a proxy in development. A `POST`, `PUT` or `DELETE` to `/
 
 ## Run the processes
 
-Build the Rust app once per release:
+On the server, after `composer install`, run:
 
 ```sh
-cd rust && cargo build --release
+php artisan oxidize:deploy
 ```
 
-A systemd unit for the Rust server, with a second one for its worker (`queue:work oxidize`):
+It builds the release binary with `cargo build --release` and writes three files to `rust/deploy/` with this server's paths: `supervisor.conf`, which runs the Rust server and its worker (`queue:work oxidize`), and the same two processes as systemd units. It also sets `APP_ENV` and `APP_DEBUG` in `rust/.env` to the PHP app's values, because a new Laravel Rust app starts with `APP_DEBUG=true`, which shows error details to anyone. `rust/.env` isn't in Git, so on a new server the command writes it the way `oxidize:install` does, from the PHP app's key, database and Redis settings.
 
-```ini
-[Unit]
-Description=Shop (Laravel Rust)
-After=network.target
+The processes are named after `APP_NAME`, such as `shop-rust` and `shop-rust-worker`. `--name` and `--user` change the name and the user they run as, and `--skip-build` uses a binary you already built. The first time, add the files to Supervisor or systemd, with the commands it prints:
 
-[Service]
-WorkingDirectory=/srv/shop/rust
-ExecStart=/srv/shop/rust/target/release/rust
-EnvironmentFile=/srv/shop/rust/.env
-Environment=SERVER_HOST=127.0.0.1 SERVER_PORT=8000
-Restart=always
-User=www-data
-
-[Install]
-WantedBy=multi-user.target
+```sh
+sudo ln -sf /srv/shop/rust/deploy/supervisor.conf /etc/supervisor/conf.d/shop-rust.conf && sudo supervisorctl update
 ```
+
+After every later deploy, restart both processes so they run the new binary:
+
+```sh
+sudo supervisorctl restart shop-rust shop-rust-worker
+```
+
+The Rust server listens on `127.0.0.1:8000`; set `SERVER_PORT` in `rust/.env` to change it. If your Rust routes render pages with Vite assets, also run `npm ci && npm run build` in `rust/`.
 
 Keep your PHP workers as they are. They run the jobs Rust sends with `to_php()`. With Docker, run the Rust binary in its own container next to PHP. `examples/docker-compose.yml` runs PHP-FPM, Nginx, the Rust app, MySQL, Redis, Mailpit and Caddy together.
 
 ## Deploy
 
 1. Deploy the PHP app as usual. `composer install` runs the manifest hook, so `rust/oxidize.json` matches the release's PHP config. If you build the Rust app in a separate step, run `php artisan oxidize:manifest --path=<release>/rust/oxidize.json` there.
-2. Build and start the new Rust binary, with the same `APP_KEY` (and `APP_PREVIOUS_KEYS`) as PHP.
+2. Run `php artisan oxidize:deploy` and restart the Rust server and worker.
 3. Regenerate the proxy config if Rust routes changed, and reload the proxy.
 4. Restart the Rust server and worker whenever the manifest changes. The Rust app reads it at boot, and a broken manifest stops it from starting rather than serving with wrong settings.
+
+A deploy script then ends with:
+
+```sh
+php artisan migrate --force
+php artisan oxidize:deploy
+sudo supervisorctl restart shop-rust shop-rust-worker
+```
 
 Release the Composer package and the crate in lockstep: `jakub-lipinski/oxidize-for-laravel` and `oxidize-laravel` share version numbers, and the doctor flags a mismatch.
 

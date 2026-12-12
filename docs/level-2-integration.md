@@ -164,11 +164,12 @@ For a named limiter, repeat the limits your PHP `RateLimiter::for()` returns. Th
 Generate Laravel Rust models from tables PHP's migrations created:
 
 ```sh
-cd rust
-laravel oxidize:import products categories
-laravel oxidize:import --all
-laravel oxidize:import --all --check   # exits with 1 when the models drifted from the schema
+php artisan oxidize:import products categories
+php artisan oxidize:import --all
+php artisan oxidize:import --all --check   # exits with 1 when the models drifted from the schema
 ```
+
+The command runs the Rust app's `laravel oxidize:import` in `rust/`, which you can also call there directly.
 
 Declare the generated modules in `src/models/mod.rs`. PHP owns the schema: never run `laravel migrate` against the shared database. Laravel Rust records migrations in a table named `migrations`, like PHP, so Rust migrations need their own database or schema.
 
@@ -188,7 +189,7 @@ oxidize_laravel::to_php("orders.confirmation", json!({ "order_id": order.id }))
 Oxidize::handle('orders.confirmation', SendOrderConfirmation::class);
 ```
 
-PHP's own `queue:work` or Horizon runs it. In the other direction, PHP calls `Oxidize::toRust('search.reindex', $payload)` and the Rust app routes the name to a job with `providers.add(from_php::<ReindexProducts>("search.reindex"))`. Rust's worker runs `laravel queue:work oxidize`, which `oxidize:dev` starts for you. The two apps never share a `jobs` or `failed_jobs` table: the Rust app's failed jobs go to `oxidize_failed_jobs`.
+PHP's own `queue:work` or Horizon runs it. In the other direction, PHP calls `Oxidize::toRust('search.reindex', $payload)` and the Rust app routes the name to a job with `providers.add(from_php::<ReindexProducts>("search.reindex"))`. Rust's worker runs `laravel queue:work oxidize`, which `oxidize:dev` starts for you. PHP stores these messages in the `oxidize_messages` table (or a Redis list with `OXIDIZE_RUST_QUEUE_DRIVER=redis`). `oxidize:install` offers to create the table, and `php artisan migrate` creates it too. Until it exists, the worker logs one warning and waits. The two apps never share a `jobs` or `failed_jobs` table: the Rust app's failed jobs go to `oxidize_failed_jobs`.
 
 When the route you move already dispatches PHP jobs or broadcasts events, generate Rust builders for those classes instead of writing handlers:
 
