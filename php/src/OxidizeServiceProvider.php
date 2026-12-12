@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Route;
 use Oxidize\Console\DevCommand;
 use Oxidize\Console\DoctorCommand;
 use Oxidize\Console\FixturesCommand;
+use Oxidize\Console\ImportCommand;
 use Oxidize\Console\InstallCommand;
 use Oxidize\Console\JobsCommand;
 use Oxidize\Console\ManifestCommand;
@@ -52,6 +53,7 @@ class OxidizeServiceProvider extends ServiceProvider
                 DoctorCommand::class,
                 ShadowCommand::class,
                 JobsCommand::class,
+                ImportCommand::class,
             ]);
         }
     }
