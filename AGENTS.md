@@ -2,7 +2,7 @@
 
 Run Laravel on PHP and Rust side by side.
 
-Oxidize for Laravel is an open-source bridge that lets an existing Laravel PHP app (Laravel 11 to 13) and a Laravel Rust app (crate `laravel-rust` 0.3.x, MSRV Rust 1.99) run side by side on the same domain, database and Redis. Teams can move hot paths (for example `/search`) to Rust one route at a time, strangler fig style.
+Oxidize for Laravel is an open-source bridge that lets an existing Laravel PHP app (Laravel 11 to 13) and a Laravel Rust app (crate `laravel-rust` 0.4.x, MSRV Rust 1.99) run side by side on the same domain, database and Redis. Teams can move hot paths (for example `/search`) to Rust one route at a time, strangler fig style.
 
 ## Deliverables
 
@@ -52,7 +52,7 @@ Re-read the guides before relying on these (session, authentication, queues, pac
 
 Before using ANY laravel-rust API, read the matching guide in the version-matched docs. Never rely on memory.
 
-- Run `scripts/framework-docs.sh` to get the docs path for the `laravel-rust` version in `Cargo.lock` (currently `.cache/laravel-rust-docs/0.3.0/docs`). Start from `documentation.md`. See Framework notes for why this replaces `docs-path.sh`.
+- Run `scripts/framework-docs.sh` to get the docs path for the `laravel-rust` version in `Cargo.lock` (currently `.cache/laravel-rust-docs/0.4.0/docs`). Start from `documentation.md`. See Framework notes for why this replaces `docs-path.sh`.
 - Framework source: `~/.cargo/registry/src/*/laravel-rust-<version>/` and the `laravel-rust-*` sub-crates next to it.
 - API reference: https://docs.rs/laravel-rust
 - Skills for laravel-rust apps live in `.agents/skills/`. The AGENTS.md of a fresh app is in `docs/agents/laravel-rust-app-AGENTS.md`.
@@ -184,6 +184,8 @@ The Compose demo uses MySQL. For native development, shop-rust can use `examples
 
 - laravel-rust 0.3.0 (2026-12-08, tag `v0.3.0`). Breaking for the crate: sqlx is gone, `laravel::db::AnyConnection` and `AnyTransaction` are `Connection` and `Transaction` (migrations too). A fallback now answers only GET and HEAD (other methods get a 404 without running it), and when any API route file is registered (a new app's `api.rs`, even emptied by `oxidize:install`) the framework adds a JSON 404 fallback under the API prefix. The front door therefore registers `route.any("/{*path}", proxy)`, as the upgrade guide suggests for forwarding fallbacks. A non-GET catch-all next to the GET fallback doesn't work: the router matches the path first and answers GET with 405. `/{*path}` doesn't match `/`, so the fallback stays for GET `/`, and other methods to `/` get a 404. The catch-all also answers before `public/` files, storage URLs and vendor assets. Its route shows in `route:list` (`ProxyConfig` skips it by handler). `PreventRequestForgery` now answers 403 with `X-CSRF-Error: token-mismatch`; `PhpCsrf` keeps PHP's 419. The server closes connections idle for 75 s (`SERVER_IDLE_TIMEOUT`). The new app template's web fallback is a single `route.fallback(async || laravel::abort(404));` and `api.rs` has none. Its skills locate the docs with `docs-path.mjs` (Node) instead of `docs-path.sh`.
 
+- laravel-rust 0.4.0 (2026-12-16, tag `v0.4.0`). Not in its upgrade guide: `RequestGuard::user` takes `&mut Request` (`laravel-rust-http/src/auth/mod.rs`), so `PhpAuth`/`PhpSanctum` and every direct `auth.user(..)` call changed. New: `Authenticate::via::<G>().or::<G2>()`, `.or_session()` and `.optional()`. A guard error stops that chain, so with `OXIDIZE_LOGIN_URL` set, `PhpAuth`'s `PhpLoginRequired` redirects guests even under `.optional()` and skips later `.or` guards; without it, `PhpAuth` returns `Ok(None)` and both work. The framework's own `Unauthenticated` error is private, so `PhpAuth` can't hand guests to it and keep the redirect. Models gained `load_where` (added to the importer's reserved names). `ServiceProvider` gained `providers()` for child providers. Requests whose body arrives slower than 16 KB per 60 s get a 408 (`SERVER_BODY_TIMEOUT`), which also applies to uploads the front door streams to PHP. A new app's web and API routes are the same as 0.3.0's.
+
 ## Status
 
 - Skeleton done.
@@ -311,3 +313,8 @@ The Compose demo uses MySQL. For native development, shop-rust can use `examples
   - Verified: Rust 130/130 in the workspace and 85/85 without default features, clippy with `-D warnings` on four feature sets, fmt; PHP package 95/95 with Redis; `scripts/e2e.sh` for all four drivers; GATE 2 and the new GATE 6 locally on a fresh Laravel 13 + Laravel Rust 0.3.0 app (Supervisor; systemd only on Linux CI).
 
 - Published v0.5.1 (2026-12-13): tag `v0.5.1`, GitHub release, `oxidize-laravel` 0.5.1 on crates.io and v0.5.1 on Packagist, after CI passed (26/26 jobs, gate 6 with Supervisor on Linux and macOS and systemd on Linux). The website shows v0.5.1, `oxidize:deploy` on the deployment page and in the features, and a link to Laravel Daily's video in the hero.
+
+- 0.6.0, Laravel Rust 0.4 (2026-12-16, not released yet).
+  - `laravel new --rust` creates 0.4 apps since 2026-12-16, and Oxidize 0.5.1 pins laravel-rust 0.3, so `oxidize:install` on a fresh app needs this release.
+  - `laravel-rust` 0.4 in the workspace and shop-rust, `PhpAuth`/`PhpSanctum` on `&mut Request` (see Framework notes), the `whoami` stub, the auth skill and the level 2 docs, `load_where` in the importer's reserved names, and the framework skills and `docs/agents/laravel-rust-app-AGENTS.md` refreshed from a fresh 0.4 app. Versions bumped to 0.6.0.
+  - Verified: Rust 130/130 in the workspace and 85/85 without default features, doctests, rustdoc, clippy with `-D warnings` on the workspace and four crate feature sets, fmt; PHP package 95/95 with Redis; `scripts/e2e.sh` for all four drivers; GATE 1 (database, redis), 2, 3, 5 and 6 (Supervisor) on fresh Laravel 13 + Laravel Rust 0.4.0 apps. GATE 4 needs Docker and runs in CI.

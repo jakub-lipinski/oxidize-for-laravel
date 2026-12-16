@@ -2,6 +2,16 @@
 
 The Composer package `jakub-lipinski/oxidize-for-laravel` and the crate `oxidize-laravel` are released together with the same version number.
 
+## 0.6.0 (unreleased)
+
+Oxidize now runs on Laravel Rust 0.4. `laravel new --rust` creates 0.4 apps, which can't link Oxidize 0.5, so `oxidize:install` needs this release. Rust apps on Laravel Rust 0.3 can stay on Oxidize 0.5.
+
+### Changed
+
+- Requires `laravel-rust` 0.4. Follow the framework's upgrade guide for your own code (validation choices in brackets, `laravel::str::Ulid`, `load_where`).
+- `PhpAuth` and `PhpSanctum` take `&mut Request`, as Laravel Rust 0.4's `RequestGuard::user` does. Code that calls `auth.user(&request)` directly, like the `/oxidize/whoami` route `oxidize:install` adds, now calls `auth.user(&mut request)` with `mut request: Request`. Routes protected by `Authenticate::via` need no change.
+- `oxidize:import` renames a column called `load_where` to `load_where_field`, since 0.4 models have a `load_where` method.
+
 ## 0.5.1 (2026-12-13)
 
 Less to do by hand, from the first install to the production server. The installer creates the tables the queue bridge needs, and `oxidize:deploy` builds the Rust app for production and writes its Supervisor and systemd configs.
