@@ -2,20 +2,24 @@
 
 The Composer package `jakub-lipinski/oxidize-for-laravel` and the crate `oxidize-laravel` are released together with the same version number.
 
-## 0.6.0 (unreleased)
+## 0.6.0 (2026-12-16)
 
-Oxidize now runs on Laravel Rust 0.4. `laravel new --rust` creates 0.4 apps, which can't link Oxidize 0.5, so `oxidize:install` needs this release. Rust apps on Laravel Rust 0.3 can stay on Oxidize 0.5.
+Oxidize now runs on Laravel Rust 0.4, which `laravel new --rust` installs since today. `PhpAuth` also works with the framework's new optional and fallback guards. Rust apps on Laravel Rust 0.3 can stay on Oxidize 0.5.
 
 ### Changed
 
-- Requires `laravel-rust` 0.4. Follow the framework's upgrade guide for your own code (validation choices in brackets, `laravel::str::Ulid`, `load_where`).
-- `PhpAuth` and `PhpSanctum` take `&mut Request`, as Laravel Rust 0.4's `RequestGuard::user` does. Code that calls `auth.user(&request)` directly, like the `/oxidize/whoami` route `oxidize:install` adds, now calls `auth.user(&mut request)` with `mut request: Request`. Routes protected by `Authenticate::via` need no change.
-- `oxidize:import` renames a column called `load_where` to `load_where_field`, since 0.4 models have a `load_where` method.
-- `PhpAuth` answers a guest with no user instead of an error, so Laravel Rust 0.4's `Authenticate::via::<PhpAuth<User>>().optional()` and `.or::<G>()` work with it. With `OXIDIZE_LOGIN_URL` set, both used to redirect guests to the PHP login page. The redirect now applies to every browser request that `Authenticate` turns away, on `PhpSanctum` routes too. JSON requests still get the 401.
+- Requires `laravel-rust` 0.4. Follow the framework's upgrade guide for your own code: validation choices go in brackets, `laravel::str::Ulid` is a lowercase type of its own, and models have a `load_where` method.
+- `PhpAuth` and `PhpSanctum` take `&mut Request`, as Laravel Rust 0.4's `RequestGuard::user` does. The framework's upgrade guide doesn't mention this. Code that calls the guard directly changes from `auth.user(&request)` to `auth.user(&mut request)`, with `mut request: Request` in the handler, as in the `/oxidize/whoami` route that `oxidize:install` adds. Routes protected by `Authenticate::via` need no change.
+- `PhpAuth` answers a guest with no user instead of an error, so `Authenticate::via::<PhpAuth<User>>().optional()` and `.or::<G>()` work with it. With `OXIDIZE_LOGIN_URL` set, both used to send guests to the PHP login page. The redirect now applies to every browser request that `Authenticate` turns away, `PhpSanctum` routes included. JSON requests still get the 401.
+- `oxidize:import` names the field for a `load_where` column `load_where_field`.
 
 ### Removed
 
-- `PhpAuth` no longer returns `PhpLoginRequired`, and the type is gone. Code that matched it after calling `auth.user(..)` can use the `Option<User>` directly.
+- `PhpLoginRequired`. `PhpAuth` no longer returns it, so code that matched it after calling `auth.user(..)` can use the `Option<User>` as it is.
+
+### Fixed
+
+- `oxidize:install` on a new Rust app. `laravel new --rust` creates Laravel Rust 0.4 apps since 2026-12-16, and Oxidize 0.5 requires 0.3, so the installer added a crate that couldn't build with the app.
 
 ## 0.5.1 (2026-12-13)
 

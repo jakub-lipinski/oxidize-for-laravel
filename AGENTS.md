@@ -314,7 +314,7 @@ The Compose demo uses MySQL. For native development, shop-rust can use `examples
 
 - Published v0.5.1 (2026-12-13): tag `v0.5.1`, GitHub release, `oxidize-laravel` 0.5.1 on crates.io and v0.5.1 on Packagist, after CI passed (26/26 jobs, gate 6 with Supervisor on Linux and macOS and systemd on Linux). The website shows v0.5.1, `oxidize:deploy` on the deployment page and in the features, and a link to Laravel Daily's video in the hero.
 
-- 0.6.0, Laravel Rust 0.4 (2026-12-16, not released yet).
+- 0.6.0, Laravel Rust 0.4 (2026-12-16).
   - `laravel new --rust` creates 0.4 apps since 2026-12-16, and Oxidize 0.5.1 pins laravel-rust 0.3, so `oxidize:install` on a fresh app needs this release.
   - `laravel-rust` 0.4 in the workspace and shop-rust, `PhpAuth`/`PhpSanctum` on `&mut Request` (see Framework notes), the `whoami` stub, the auth skill and the level 2 docs, `load_where` in the importer's reserved names, `PhpAuth` guests as `Ok(None)` so `.optional()` and `.or::<G>()` work with `OXIDIZE_LOGIN_URL` (redirect moved to `errors().respond`, `PhpLoginRequired` removed), and the framework skills and `docs/agents/laravel-rust-app-AGENTS.md` refreshed from a fresh 0.4 app. Versions bumped to 0.6.0.
   - Verified: Rust 131/131 in the workspace (a new test for `.optional()` and `.or::<G>()` with `OXIDIZE_LOGIN_URL`) and 85/85 without default features, doctests, rustdoc, clippy with `-D warnings` on the workspace and four crate feature sets, fmt; PHP package 95/95 with Redis; `scripts/e2e.sh` for all four drivers; GATE 1 (database, redis), 2, 3, 5 and 6 (Supervisor) on fresh Laravel 13 + Laravel Rust 0.4.0 apps. GATE 4 needs Docker and runs in CI.
