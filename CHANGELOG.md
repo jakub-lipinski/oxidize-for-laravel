@@ -11,6 +11,11 @@ Oxidize now runs on Laravel Rust 0.4. `laravel new --rust` creates 0.4 apps, whi
 - Requires `laravel-rust` 0.4. Follow the framework's upgrade guide for your own code (validation choices in brackets, `laravel::str::Ulid`, `load_where`).
 - `PhpAuth` and `PhpSanctum` take `&mut Request`, as Laravel Rust 0.4's `RequestGuard::user` does. Code that calls `auth.user(&request)` directly, like the `/oxidize/whoami` route `oxidize:install` adds, now calls `auth.user(&mut request)` with `mut request: Request`. Routes protected by `Authenticate::via` need no change.
 - `oxidize:import` renames a column called `load_where` to `load_where_field`, since 0.4 models have a `load_where` method.
+- `PhpAuth` answers a guest with no user instead of an error, so Laravel Rust 0.4's `Authenticate::via::<PhpAuth<User>>().optional()` and `.or::<G>()` work with it. With `OXIDIZE_LOGIN_URL` set, both used to redirect guests to the PHP login page. The redirect now applies to every browser request that `Authenticate` turns away, on `PhpSanctum` routes too. JSON requests still get the 401.
+
+### Removed
+
+- `PhpAuth` no longer returns `PhpLoginRequired`, and the type is gone. Code that matched it after calling `auth.user(..)` can use the `Option<User>` directly.
 
 ## 0.5.1 (2026-12-13)
 
