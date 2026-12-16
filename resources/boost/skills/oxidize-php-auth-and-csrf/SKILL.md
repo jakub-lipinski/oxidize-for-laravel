@@ -46,8 +46,8 @@ use laravel::auth::RequestGuard;
 use laravel::container::Inject;
 use laravel::http::Request;
 
-pub async fn show(auth: Inject<PhpAuth<User>>, request: Request) -> laravel::Result<Json<Value>> {
-    let user = auth.user(&request).await?; // Option<User>
+pub async fn show(auth: Inject<PhpAuth<User>>, mut request: Request) -> laravel::Result<Json<Value>> {
+    let user = auth.user(&mut request).await?; // Option<User>
     // ...
 }
 ```

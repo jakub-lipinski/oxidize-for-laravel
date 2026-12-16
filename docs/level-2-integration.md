@@ -74,7 +74,7 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> Json<Value> {
 }
 ```
 
-`PhpAuth` mirrors PHP's `SessionGuard`: the user ID in the session first, then the remember-me cookie, then the password fingerprint check. For a page guests may see, take `Inject<PhpAuth<User>>` and the request, and call `auth.user(&request)`, as `/oxidize/whoami` does.
+`PhpAuth` mirrors PHP's `SessionGuard`: the user ID in the session first, then the remember-me cookie, then the password fingerprint check. For a page guests may see, take `Inject<PhpAuth<User>>` and the request, and call `auth.user(&mut request)`, as `/oxidize/whoami` does.
 
 The Rust `User` model maps your PHP users table. The installer points it at the table from the manifest when it isn't `users`.
 
