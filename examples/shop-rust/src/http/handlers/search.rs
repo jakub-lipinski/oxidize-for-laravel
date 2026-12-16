@@ -39,8 +39,8 @@ struct CartItem {
     qty: u64,
 }
 
-pub async fn index(Query(filters): Query<Filters>, request: Request) -> laravel::Result<View> {
-    let (results, buyer, session) = search(&filters, &request).await?;
+pub async fn index(Query(filters): Query<Filters>, mut request: Request) -> laravel::Result<View> {
+    let (results, buyer, session) = search(&filters, &mut request).await?;
     let categories = Category::query().order_by("name").get().await?;
     Ok(view(
         "search",
@@ -57,8 +57,8 @@ pub async fn index(Query(filters): Query<Filters>, request: Request) -> laravel:
     .with_header("cache-control", "private, no-store"))
 }
 
-pub async fn api(Query(filters): Query<Filters>, request: Request) -> laravel::Result<impl IntoResponse> {
-    let (results, _, _) = search(&filters, &request).await?;
+pub async fn api(Query(filters): Query<Filters>, mut request: Request) -> laravel::Result<impl IntoResponse> {
+    let (results, _, _) = search(&filters, &mut request).await?;
     Ok(Json(results).with_header("cache-control", "private, no-store"))
 }
 
@@ -77,7 +77,10 @@ pub async fn quote(
     Ok(Redirect::to("/search?quoted=1").status(303))
 }
 
-async fn search(filters: &Filters, request: &Request) -> laravel::Result<(SearchResults, Option<User>, PhpSession)> {
+async fn search(
+    filters: &Filters,
+    request: &mut Request,
+) -> laravel::Result<(SearchResults, Option<User>, PhpSession)> {
     let guard = laravel::resolve::<PhpAuth<User>>().await?;
     let buyer = match guard.user(request).await {
         Ok(user) => user,

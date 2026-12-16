@@ -59,7 +59,7 @@ where
 {
     type User = U;
 
-    async fn user(&self, request: &Request) -> laravel::Result<Option<U>> {
+    async fn user(&self, request: &mut Request) -> laravel::Result<Option<U>> {
         match self.session_user(request).await? {
             Some(user) => Ok(Some(user)),
             None => self.guest(),

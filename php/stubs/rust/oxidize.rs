@@ -19,9 +19,9 @@ pub async fn health() -> Json<Value> {
 }
 
 /// GET /oxidize/whoami: the user logged in to the PHP app, or null for a guest.
-pub async fn whoami(auth: Inject<PhpAuth<User>>, request: Request) -> laravel::Result<Json<Value>> {
+pub async fn whoami(auth: Inject<PhpAuth<User>>, mut request: Request) -> laravel::Result<Json<Value>> {
     let user = auth
-        .user(&request)
+        .user(&mut request)
         .await?
         .map(|user| json!({ "id": user.id, "name": user.name }));
 

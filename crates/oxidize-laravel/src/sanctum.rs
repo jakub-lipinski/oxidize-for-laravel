@@ -558,7 +558,7 @@ where
 {
     type User = U;
 
-    async fn user(&self, request: &Request) -> laravel::Result<Option<U>> {
+    async fn user(&self, request: &mut Request) -> laravel::Result<Option<U>> {
         for session in &self.sessions {
             if let Some(user) = session.session_user(request).await? {
                 return Ok(Some(user));
