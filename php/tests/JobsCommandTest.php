@@ -118,7 +118,7 @@ it('describes a broadcast event inside BroadcastEvent', function () {
     expect($spec['kind'])->toBe('broadcast')
         ->and($spec['queue'])->toBe('oxidize-fixtures-broadcast')
         ->and($spec['wrapper']['class'])->toBe('Illuminate\Broadcasting\BroadcastEvent')
-        ->and($spec['wrapper']['properties'][0])->toBe(['key' => 'event', 'event' => true])
+        ->and(collect($spec['wrapper']['properties'])->firstWhere('key', 'event'))->toBe(['key' => 'event', 'event' => true])
         ->and(collect($spec['object']['properties'])->firstWhere('key', 'socket')['option'])->toBe('socket')
         ->and($spec['payload']['maxTries'])->toBe(5)
         ->and($spec['payload']['data']['commandName'])->toBe('Illuminate\Broadcasting\BroadcastEvent')
