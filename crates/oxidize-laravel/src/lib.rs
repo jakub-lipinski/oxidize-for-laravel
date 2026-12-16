@@ -110,14 +110,22 @@ impl ServiceProvider for OxidizeServiceProvider {
         errors.dont_report::<throttle::TooManyAttempts>();
         #[cfg(feature = "database")]
         {
-            errors.dont_report::<auth::PhpLoginRequired>();
             errors.dont_report::<sanctum::MissingAbility>();
-            errors.render(|_: &auth::PhpLoginRequired, request, _| {
-                if request.wants_json() {
-                    return None;
+            // With OXIDIZE_LOGIN_URL, a browser that `Authenticate` turns away goes to the PHP
+            // login page. The framework's error is private and not re-exported
+            // (`laravel-rust-http/src/auth/middleware.rs`, `Unauthenticated`), so it is
+            // recognized by its type name; `guests_are_sent_to_the_php_login_page` fails if
+            // that changes. A Rust login page, if the app marks one, already turned the 401
+            // into a redirect.
+            errors.respond(|response, error, request| {
+                if response.status() != laravel::http::StatusCode::UNAUTHORIZED
+                    || error.type_name() != auth::UNAUTHENTICATED
+                    || request.wants_json()
+                {
+                    return response;
                 }
 
-                auth::login_redirect(request)
+                auth::login_redirect(request).unwrap_or(response)
             });
         }
 

@@ -7,8 +7,10 @@ mod common;
 
 use common::user::User;
 use common::{fixture, str};
-use laravel::auth::{Authenticate, Authenticated};
+use laravel::auth::{Authenticate, Authenticated, RequestGuard};
+use laravel::container::Registrar;
 use laravel::db::{self, col, values};
+use laravel::foundation::ServiceProvider;
 use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 use laravel::testing::prelude::*;
@@ -22,6 +24,40 @@ use serde_json::{Value, json};
 
 async fn account(Authenticated(user): Authenticated<User>) -> Json<Value> {
     Json(json!({ "id": user.id, "email": user.email }))
+}
+
+async fn greeting(user: Option<Authenticated<User>>) -> String {
+    match user {
+        Some(Authenticated(user)) => format!("Hello, {}", user.name),
+        None => "Hello, guest".to_owned(),
+    }
+}
+
+/// A second guard for `.or::<G>()`: the user whose ID is in `X-Test-User`.
+struct HeaderGuard;
+
+impl RequestGuard for HeaderGuard {
+    type User = User;
+
+    async fn user(&self, request: &mut Request) -> laravel::Result<Option<User>> {
+        let Some(id) = request
+            .headers()
+            .get("x-test-user")
+            .and_then(|id| id.to_str().ok()?.parse::<i64>().ok())
+        else {
+            return Ok(None);
+        };
+
+        User::find(id).await
+    }
+}
+
+struct HeaderGuardProvider;
+
+impl ServiceProvider for HeaderGuardProvider {
+    fn register(&self, app: &mut Registrar) {
+        app.singleton(async |_| Ok(HeaderGuard));
+    }
 }
 
 async fn checkout() -> &'static str {
@@ -79,6 +115,7 @@ fn configure(name: &str, envs: &[(&str, &str)]) -> laravel::foundation::Applicat
         .with_providers(|providers| {
             providers.add(OxidizeServiceProvider);
             providers.add(PhpAuthServiceProvider::<User>::new());
+            providers.add(HeaderGuardProvider);
         })
         .with_routing(|routing, _| {
             routing.web(|route| {
@@ -87,6 +124,13 @@ fn configure(name: &str, envs: &[(&str, &str)]) -> laravel::foundation::Applicat
                     .group(|route| {
                         route.get("/account", account);
                     });
+
+                route
+                    .get("/greeting", greeting)
+                    .middleware(Authenticate::via::<PhpAuth<User>>().optional());
+                route
+                    .get("/either", account)
+                    .middleware(Authenticate::via::<PhpAuth<User>>().or::<HeaderGuard>());
 
                 route
                     .middleware(PhpCsrf)
@@ -371,6 +415,30 @@ async fn guests_are_sent_to_the_php_login_page(app: Application) {
         .header("accept", "application/json")
         .await
         .assert_status(401);
+}
+
+#[laravel::test(app = login_url_app)]
+async fn optional_routes_and_fallback_guards_let_guests_through_with_a_login_url(app: Application) {
+    let session = fixture("sessions/database-json.json");
+    seed(&session).await;
+    app.get("/greeting")
+        .await
+        .assert_ok()
+        .assert_see("Hello, guest");
+    app.get("/greeting")
+        .header("cookie", session_cookie(&session))
+        .await
+        .assert_ok()
+        .assert_see("Hello, Ada Lovelace");
+
+    app.get("/either")
+        .header("x-test-user", "1")
+        .await
+        .assert_ok()
+        .assert_json_path("id", 1);
+    app.get("/either")
+        .await
+        .assert_redirect_to("http://shop.test/login?redirect=http%3A%2F%2Flocalhost%2Feither");
 }
 
 #[laravel::test(app = writes_app)]

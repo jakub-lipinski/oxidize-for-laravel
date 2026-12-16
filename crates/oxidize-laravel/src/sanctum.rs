@@ -627,7 +627,7 @@ where
             let config = app.config().section::<PhpSanctumConfig>();
             let mut sessions = Vec::with_capacity(config.guards.len());
             for guard in &config.guards {
-                sessions.push(PhpAuth::<U, P>::build(&app, guard.clone(), None).await?);
+                sessions.push(PhpAuth::<U, P>::build(&app, guard.clone()).await?);
             }
             let provider = match sessions.first() {
                 Some(session) => session.provider().clone(),

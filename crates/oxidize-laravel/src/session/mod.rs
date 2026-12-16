@@ -35,7 +35,7 @@
 //! | `OXIDIZE_SESSION_WRITES` only | `false` | Let Rust change PHP sessions; see [Writing sessions](#writing-sessions) |
 //! | `OXIDIZE_AUTH_GUARD` only | `web` | The PHP guard `PhpAuth` reads |
 //! | `OXIDIZE_AUTHENTICATE_SESSION` only | `true` | Reject sessions whose password fingerprint no longer matches, as PHP's `AuthenticateSession` does |
-//! | `OXIDIZE_LOGIN_URL` only | none | Where `PhpAuth` redirects guests, such as the PHP login page |
+//! | `OXIDIZE_LOGIN_URL` only | none | Where browsers that `Authenticate` turns away are redirected, such as the PHP login page |
 //!
 //! A typical Rust app sets at least `OXIDIZE_APP_KEY`, `OXIDIZE_APP_NAME`,
 //! `OXIDIZE_SESSION_DRIVER` and `OXIDIZE_SESSION_COOKIE`, because its own `APP_KEY`,

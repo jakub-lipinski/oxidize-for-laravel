@@ -24,7 +24,6 @@ use std::sync::Arc;
 use hmac::{Hmac, Mac};
 use laravel::auth::{Authenticatable, RequestGuard, UserProvider};
 use laravel::container::Registrar;
-use laravel::errors::Status;
 use laravel::foundation::ServiceProvider;
 use laravel::http::{IntoResponse, Method, Redirect, Request, Response};
 use serde::de::DeserializeOwned;
@@ -45,7 +44,6 @@ pub struct PhpAuth<U, P = laravel::model::Users<U>> {
     authenticate_session: bool,
     /// `config('app.key')` as written, which `SessionGuard` uses as the password HMAC key.
     hash_key: String,
-    login_url: Option<String>,
     sessions: Arc<PhpSessions>,
     provider: Arc<P>,
     _user: PhantomData<fn() -> U>,
@@ -59,11 +57,11 @@ where
 {
     type User = U;
 
+    /// A guest is `Ok(None)`, so `Authenticate::via(..).optional()` and `.or::<G>()` work. The
+    /// rejection that `Authenticate` then gives a guest is what the provider turns into the
+    /// redirect to `OXIDIZE_LOGIN_URL`.
     async fn user(&self, request: &mut Request) -> laravel::Result<Option<U>> {
-        match self.session_user(request).await? {
-            Some(user) => Ok(Some(user)),
-            None => self.guest(),
-        }
+        self.session_user(request).await
     }
 }
 
@@ -77,7 +75,6 @@ where
     pub(crate) async fn build(
         app: &laravel::container::Container,
         guard: String,
-        login_url: Option<String>,
     ) -> laravel::Result<Self> {
         let config = app.config().section::<PhpSessionConfig>();
 
@@ -88,7 +85,6 @@ where
                 .app_key
                 .clone()
                 .unwrap_or_else(|| "base-key-for-password-hash-mac".to_owned()),
-            login_url,
             sessions: app.resolve::<PhpSessions>().await?,
             // How the framework itself builds a session guard's provider...
             provider: P::__resolve(app.clone()).await?,
@@ -196,15 +192,6 @@ where
         bool::from(fingerprint.as_bytes().ct_eq(stored.as_bytes()))
             || bool::from(password.as_bytes().ct_eq(stored.as_bytes()))
     }
-
-    /// No user: the framework's own unauthenticated response, or with `OXIDIZE_LOGIN_URL`, a
-    /// [`PhpLoginRequired`] that the provider renders as a redirect to the PHP login page.
-    fn guest(&self) -> laravel::Result<Option<U>> {
-        match self.login_url {
-            Some(_) => Err(laravel::Error::from(PhpLoginRequired)),
-            None => Ok(None),
-        }
-    }
 }
 
 /// The user ID as the session stores it, in the user type's ID.
@@ -275,13 +262,8 @@ fn is_falsy(value: &PhpValue) -> bool {
     }
 }
 
-/// A guest on a route protected by [`PhpAuth`], with `OXIDIZE_LOGIN_URL` set. JSON clients get
-/// the same `401` as the framework's own `Authenticate`; browsers are redirected to the PHP
-/// login page.
-#[derive(Debug, thiserror::Error, Status)]
-#[error("Unauthenticated.")]
-#[status(401)]
-pub struct PhpLoginRequired;
+/// The type name of the error `Authenticate` rejects a guest with.
+pub(crate) const UNAUTHENTICATED: &str = "laravel::auth::middleware::Unauthenticated";
 
 /// The redirect to `OXIDIZE_LOGIN_URL`, keeping the page the guest wanted as PHP understands
 /// it: in the session's `url.intended` when writes are on and the session exists, otherwise as
@@ -378,7 +360,7 @@ where
                 let config = app.config().section::<PhpSessionConfig>();
                 let guard = guard.unwrap_or_else(|| config.auth_guard.clone());
 
-                PhpAuth::<U, P>::build(&app, guard, config.login_url.clone()).await
+                PhpAuth::<U, P>::build(&app, guard).await
             }
         });
     }

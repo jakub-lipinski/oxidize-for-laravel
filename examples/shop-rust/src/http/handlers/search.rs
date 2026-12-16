@@ -1,7 +1,6 @@
 use laravel::auth::RequestGuard;
 use laravel::prelude::*;
 use laravel::view::View;
-use oxidize_laravel::auth::PhpLoginRequired;
 use oxidize_laravel::{PhpAuth, PhpSession, to_php};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -82,11 +81,7 @@ async fn search(
     request: &mut Request,
 ) -> laravel::Result<(SearchResults, Option<User>, PhpSession)> {
     let guard = laravel::resolve::<PhpAuth<User>>().await?;
-    let buyer = match guard.user(request).await {
-        Ok(user) => user,
-        Err(error) if error.is::<PhpLoginRequired>() => None,
-        Err(error) => return Err(error),
-    };
+    let buyer = guard.user(request).await?;
     let session = PhpSession::of(request).await?;
     let cart_count = session
         .get::<serde_json::Value>("cart.items")

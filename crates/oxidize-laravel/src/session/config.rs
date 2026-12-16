@@ -74,7 +74,7 @@ pub struct PhpSessionConfig {
     /// `OXIDIZE_AUTHENTICATE_SESSION`, default true: reject sessions whose password fingerprint
     /// no longer matches, as PHP's `AuthenticateSession` middleware does.
     pub authenticate_session: bool,
-    /// `OXIDIZE_LOGIN_URL`: where `PhpAuth` sends guests, such as the PHP app's login page.
+    /// `OXIDIZE_LOGIN_URL`: where browsers that `Authenticate` turns away go, such as the PHP app's login page.
     /// Without it, guests get the framework's usual unauthenticated response.
     pub login_url: Option<String>,
     /// Where the settings came from.
