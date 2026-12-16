@@ -32,7 +32,7 @@ Oxidize looks for the manifest at `OXIDIZE_MANIFEST`, then at `oxidize.json` in 
 | --- | --- | --- |
 | `OXIDIZE_SESSION_WRITES` | `false` | Lets Rust change PHP sessions with `put`, `forget` and `flash`. |
 | `OXIDIZE_SESSION_FAIL_CLOSED` | `false` | Answers 503 when the session store is unreachable, instead of treating the visitor as a guest. |
-| `OXIDIZE_LOGIN_URL` | none | Sends guests of protected Rust routes to the PHP login page. |
+| `OXIDIZE_LOGIN_URL` | none | Sends browsers that `Authenticate` turns away on Rust routes to the PHP login page. |
 | `OXIDIZE_AUTHENTICATE_SESSION` | `true` | Logs users out of Rust when their password changes, like PHP's `AuthenticateSession`. |
 | `OXIDIZE_FRONT_DOOR` | none | Front-door mode: unmatched requests go to the PHP app at this URL. `oxidize:dev` sets it. |
 | `OXIDIZE_REDIS_HOST`, `_PORT`, `_URL`, `_DB`, `OXIDIZE_SESSION_FILES` | manifest | Where the Rust process reaches PHP's Redis or session files, when that differs from the PHP process, for example in containers. |
@@ -74,7 +74,7 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> Json<Value> {
 }
 ```
 
-`PhpAuth` mirrors PHP's `SessionGuard`: the user ID in the session first, then the remember-me cookie, then the password fingerprint check. For a page guests may see, take `Inject<PhpAuth<User>>` and the request, and call `auth.user(&mut request)`, as `/oxidize/whoami` does.
+`PhpAuth` mirrors PHP's `SessionGuard`: the user ID in the session first, then the remember-me cookie, then the password fingerprint check. For a page guests may see, use `Authenticate::via::<PhpAuth<User>>().optional()` and take `Option<Authenticated<User>>`. `.or::<G>()` adds another `RequestGuard` for the same user type. Outside the middleware, call `auth.user(&mut request)` with `Inject<PhpAuth<User>>`, as `/oxidize/whoami` does.
 
 The Rust `User` model maps your PHP users table. The installer points it at the table from the manifest when it isn't `users`.
 

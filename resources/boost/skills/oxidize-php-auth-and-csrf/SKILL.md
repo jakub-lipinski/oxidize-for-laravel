@@ -39,18 +39,22 @@ Guests get a 401. To send browsers to the PHP login page instead, set `OXIDIZE_L
 
 ## Optional user
 
-For pages guests may see, resolve the guard yourself:
+For pages guests may see, chain `.optional()` and take `Option<Authenticated<User>>`. Guests get `None`, also with `OXIDIZE_LOGIN_URL` set:
 
 ```rust
-use laravel::auth::RequestGuard;
-use laravel::container::Inject;
-use laravel::http::Request;
+route
+    .get("/", home::show)
+    .middleware(Authenticate::via::<PhpAuth<User>>().optional());
 
-pub async fn show(auth: Inject<PhpAuth<User>>, mut request: Request) -> laravel::Result<Json<Value>> {
-    let user = auth.user(&mut request).await?; // Option<User>
-    // ...
+pub async fn show(user: Option<Authenticated<User>>) -> String {
+    match user {
+        Some(Authenticated(user)) => format!("Hello, {}", user.name),
+        None => "Hello, guest".to_owned(),
+    }
 }
 ```
+
+`.or::<G>()` tries another `RequestGuard` for the same user type when `PhpAuth` finds no PHP login. Without the middleware, call the guard yourself: `auth.user(&mut request).await?` with `Inject<PhpAuth<User>>` and `mut request: Request` (import `laravel::auth::RequestGuard`) gives an `Option<User>`.
 
 ## How PhpAuth decides
 
