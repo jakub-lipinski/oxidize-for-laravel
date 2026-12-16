@@ -730,7 +730,7 @@ fn unique_field(name: &str, used: &mut BTreeSet<String>) -> String {
 }
 
 const RESERVED: &str = "as async await break const continue crate dyn else enum extern false fn for gen if impl in let loop match mod move mut pub ref return self static struct super trait true type unsafe use where while abstract become box do final macro override priv try typeof unsized virtual yield
-    query all find find_or_fail find_many first_where create destroy first_or_create update_or_create insert upsert update increment decrement delete delete_quietly fresh refresh update_values is is_not without_relations replicate load load_missing load_count load_exists";
+    query all find find_or_fail find_many first_where create destroy first_or_create update_or_create insert upsert update increment decrement delete delete_quietly fresh refresh update_values is is_not without_relations replicate load load_missing load_count load_exists load_where";
 
 fn diff_summary(old: &str, new: &str) -> (usize, usize) {
     let mut counts = BTreeMap::<_, i64>::new();
