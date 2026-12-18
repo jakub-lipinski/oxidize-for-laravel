@@ -384,3 +384,117 @@ async fn throttles_count_the_token_user_like_php(app: Application) {
         }
     }
 }
+
+async fn seed_session(payload_override: Option<String>) -> String {
+    let session = fixture("sessions/database-json.json");
+    let row = &session["storage"]["row"];
+    db::table("sessions")
+        .insert(values! {
+            id: str(row, "/id").to_owned(),
+            user_id: row["user_id"].as_i64(),
+            ip_address: str(row, "/ip_address").to_owned(),
+            user_agent: str(row, "/user_agent").to_owned(),
+            payload: payload_override.unwrap_or_else(|| str(row, "/payload").to_owned()),
+            last_activity: row["last_activity"].as_i64().unwrap(),
+        })
+        .await
+        .unwrap();
+
+    str(&session, "/session_cookie/set_cookie")
+        .split(';')
+        .next()
+        .unwrap()
+        .to_owned()
+}
+
+#[laravel::test(app = last_used_app)]
+async fn a_php_session_takes_precedence_over_a_bearer_token(app: Application) {
+    let sanctum = seed().await;
+    let cookie = seed_session(None).await;
+    let limited = bearer(&sanctum, "limited");
+
+    // Both session cookie and restricted bearer token on the same request:
+    // the session authenticates the request, so the token is transient (all abilities)
+    // and the bearer token's last_used_at stays untouched.
+    let response = app
+        .get("/api/me")
+        .header("cookie", &cookie)
+        .header("authorization", &limited)
+        .await;
+    response.assert_ok();
+    assert_eq!(
+        response.json(),
+        json!({ "id": 1, "token": null, "transient": true, "can_delete": true })
+    );
+
+    app.delete("/api/orders")
+        .header("cookie", &cookie)
+        .header("authorization", &limited)
+        .header("accept", "application/json")
+        .await
+        .assert_ok();
+
+    let last_used: Option<Option<String>> = db::table("personal_access_tokens")
+        .filter(col("id").eq(2_i64))
+        .value("last_used_at")
+        .await
+        .unwrap();
+    assert_eq!(last_used.flatten(), None);
+}
+
+#[laravel::test(app = session_app)]
+async fn a_stale_php_session_does_not_bypass_bearer_token_abilities(app: Application) {
+    let sanctum = seed().await;
+    let auth = fixture("auth.json");
+    let login_key = str(&auth, "/session_login_key");
+    let stale_payload = base64::Engine::encode(
+        &base64::engine::general_purpose::STANDARD,
+        serde_json::to_string(&json!({ login_key: 999 })).unwrap(),
+    );
+    let cookie = seed_session(Some(stale_payload)).await;
+    let limited = bearer(&sanctum, "limited");
+
+    // Session points at a non-existent user, so PhpSanctum falls back to the limited
+    // bearer token and PhpAbilities must enforce that token's abilities.
+    let response = app
+        .get("/api/me")
+        .header("cookie", &cookie)
+        .header("authorization", &limited)
+        .await;
+    response.assert_ok();
+    assert_eq!(
+        response.json(),
+        json!({ "id": 1, "token": 2, "transient": false, "can_delete": false })
+    );
+
+    app.delete("/api/orders")
+        .header("cookie", &cookie)
+        .header("authorization", &limited)
+        .header("accept", "application/json")
+        .await
+        .assert_status(403);
+}
+
+#[laravel::test(app = session_app)]
+async fn a_remember_me_cookie_gets_a_transient_token(app: Application) {
+    seed().await;
+    let auth = fixture("auth.json");
+    let remember = str(&auth, "/remember_cookie/set_cookie")
+        .split(';')
+        .next()
+        .unwrap()
+        .to_owned();
+
+    let response = app.get("/api/me").header("cookie", &remember).await;
+    response.assert_ok();
+    assert_eq!(
+        response.json(),
+        json!({ "id": 1, "token": null, "transient": true, "can_delete": true })
+    );
+
+    app.delete("/api/orders")
+        .header("cookie", &remember)
+        .header("accept", "application/json")
+        .await
+        .assert_ok();
+}
