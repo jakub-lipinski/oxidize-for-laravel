@@ -100,7 +100,7 @@ pub async fn store(Authenticated(user): Authenticated<User>, token: PhpAccessTok
 }
 ```
 
-`PhpSanctum` checks, in Sanctum's order, a user logged in to the PHP session through `sanctum.guard` (a transient token that may do everything), then the bearer token in `personal_access_tokens`: its owner type, `sanctum.expiration` and `expires_at`. `PhpAbilities::all([..])` and `::any([..])` are the `abilities:` and `ability:` middleware (403). Rust doesn't update `last_used_at` unless `OXIDIZE_SANCTUM_LAST_USED=true`. Issue and revoke tokens in PHP.
+`PhpSanctum` checks, in Sanctum's order, a user logged in to the PHP session through `sanctum.guard` (a transient token that may do everything), then the bearer token in `personal_access_tokens`: its owner type, `sanctum.expiration` and `expires_at`. `PhpAbilities::all([..])` and `::any([..])` are the `abilities:` and `ability:` middleware (403). They and `PhpAccessToken` use what the guard authenticated with, so a session user who also sends a bearer token gets the transient token. Put them behind `PhpSanctum`. Rust doesn't update `last_used_at` unless `OXIDIZE_SANCTUM_LAST_USED=true`. Issue and revoke tokens in PHP.
 
 ## Not supported
 
