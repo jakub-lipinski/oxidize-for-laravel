@@ -209,17 +209,20 @@ impl<S: Send + Sync> FromRequestParts<S> for PhpAccessToken {
     type Rejection = laravel::Error;
 
     async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
-        if let Some(token) = lookup(
-            &parts.headers,
-            parts.extensions.get::<TokenState>().cloned(),
-        )
-        .await?
+        let token_state = parts.extensions.get::<TokenState>().cloned();
+        if let Some(token) = token_state
+            .as_ref()
+            .and_then(|state| state.authenticated.get())
         {
-            return Ok(token);
+            return Ok(token.clone());
         }
 
         let session = PhpSession::from_request_parts(parts, state).await?;
-        transient(&session)
+        if let Some(token) = transient(&session).await? {
+            return Ok(token);
+        }
+
+        lookup(&parts.headers, token_state)
             .await?
             .ok_or_else(|| laravel::abort(401))
     }
@@ -508,8 +511,34 @@ pub(crate) fn php_bearer_token(headers: &HeaderMap) -> Option<String> {
 #[derive(Debug, Clone, Default)]
 struct TokenState {
     token: Arc<OnceCell<Option<PhpAccessToken>>>,
+    /// The token `PhpSanctum` authenticated this request with, whether a session's
+    /// `TransientToken` or a bearer token.
+    authenticated: Arc<OnceCell<PhpAccessToken>>,
     /// A copy from PHP's `oxidize.shadow` middleware, which leaves `last_used_at` alone.
     shadow: bool,
+}
+
+fn record_authenticated(request: &mut Request, token: PhpAccessToken) {
+    if let Some(state) = request.extension::<TokenState>() {
+        let _ = state.authenticated.set(token);
+        return;
+    }
+
+    let state = TokenState::default();
+    let _ = state.authenticated.set(token);
+    request.extensions_mut().insert(state);
+}
+
+fn tokenable_id<I: serde::Serialize>(id: &I) -> TokenableId {
+    match serde_json::to_value(id) {
+        Ok(serde_json::Value::Number(number)) => match number.as_i64() {
+            Some(id) => TokenableId::Int(id),
+            None => TokenableId::Text(number.to_string()),
+        },
+        Ok(serde_json::Value::String(id)) => TokenableId::Text(id),
+        Ok(other) => TokenableId::Text(other.to_string()),
+        Err(_) => TokenableId::Text(String::new()),
+    }
 }
 
 async fn lookup(
@@ -537,6 +566,7 @@ async fn track_access_token(mut request: Request, next: Next) -> laravel::Result
     let shadow = crate::shadow::is_shadow(&request);
     request.extensions_mut().insert(TokenState {
         token: Arc::default(),
+        authenticated: Arc::default(),
         shadow,
     });
     Ok(next.run(request).await)
@@ -561,6 +591,10 @@ where
     async fn user(&self, request: &mut Request) -> laravel::Result<Option<U>> {
         for session in &self.sessions {
             if let Some(user) = session.session_user(request).await? {
+                record_authenticated(
+                    request,
+                    PhpAccessToken::transient(tokenable_id(&user.auth_id())),
+                );
                 return Ok(Some(user));
             }
         }
@@ -578,7 +612,12 @@ where
             return Ok(None);
         };
 
-        self.provider.find(&id).await
+        let Some(user) = self.provider.find(&id).await? else {
+            return Ok(None);
+        };
+
+        record_authenticated(request, token);
+        Ok(Some(user))
     }
 }
 
@@ -668,11 +707,17 @@ impl PhpAbilities {
 
 impl Middleware for PhpAbilities {
     async fn handle(&self, request: Request, next: Next) -> laravel::Result<Response> {
-        let token = match PhpAccessToken::of(&request).await? {
-            Some(token) => token,
-            None => transient(&PhpSession::of(&request).await?)
+        let token = if let Some(token) = request
+            .extension::<TokenState>()
+            .and_then(|state| state.authenticated.get())
+        {
+            token.clone()
+        } else if let Some(token) = transient(&PhpSession::of(&request).await?).await? {
+            token
+        } else {
+            PhpAccessToken::of(&request)
                 .await?
-                .ok_or_else(|| laravel::abort(401))?,
+                .ok_or_else(|| laravel::abort(401))?
         };
 
         let allowed = if self.any {
