@@ -2,6 +2,15 @@
 
 The Composer package `jakub-lipinski/oxidize-for-laravel` and the crate `oxidize-laravel` are released together with the same version number.
 
+## 0.6.1 (2026-12-19)
+
+A Sanctum fix: a request with both a PHP login and a bearer token now gets one identity in Rust, the session's, as in Laravel Sanctum. Thanks to @keithgulbro, who found and fixed it in #5.
+
+### Fixed
+
+- `PhpAccessToken` and `PhpAbilities` follow `PhpSanctum`. The guard took the PHP session first, as Sanctum does, but the extractor and the middleware read the bearer token first. A logged-in user whose request also carried a limited token got a 403 from `PhpAbilities` that PHP wouldn't give, handlers saw that token instead of the session's transient token, and `last_used_at` moved on a token nobody authenticated with. They now use the token `PhpSanctum` authenticated the request with, a remember-me login included. A session whose user is gone still can't lift a bearer token's limits. Contributed by @keithgulbro in #5.
+- `PhpAbilities` placed without `PhpSanctum` in front, against the docs, lets a bearer token decide before the PHP session, since nothing checked that the session's user still exists or kept their password.
+
 ## 0.6.0 (2026-12-16)
 
 Oxidize now runs on Laravel Rust 0.4, which `laravel new --rust` installs since today. `PhpAuth` also works with the framework's new optional and fallback guards. Rust apps on Laravel Rust 0.3 can stay on Oxidize 0.5.
