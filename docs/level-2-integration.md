@@ -114,7 +114,7 @@ pub async fn store(Authenticated(user): Authenticated<User>, token: PhpAccessTok
 }
 ```
 
-`PhpSanctum` works like Sanctum's guard: a user logged in to the PHP session through `sanctum.guard` comes first and may do everything, then the `Authorization: Bearer` token is looked up in `personal_access_tokens`. A token must belong to your user model, be inside `sanctum.expiration` and before its own `expires_at`. `PhpAbilities::all` and `PhpAbilities::any` are Sanctum's `abilities` and `ability` middleware, with the same 403.
+`PhpSanctum` works like Sanctum's guard: a user logged in to the PHP session through `sanctum.guard` comes first and may do everything, then the `Authorization: Bearer` token is looked up in `personal_access_tokens`. A token must belong to your user model, be inside `sanctum.expiration` and before its own `expires_at`. `PhpAbilities::all` and `PhpAbilities::any` are Sanctum's `abilities` and `ability` middleware, with the same 403. Both they and `PhpAccessToken` use what the guard authenticated the request with, so a logged-in user whose request also carries a bearer token gets the transient token, as in PHP.
 
 Sanctum updates `last_used_at` on every request. Rust leaves the table alone unless you set `OXIDIZE_SANCTUM_LAST_USED=true`. Callbacks set with `Sanctum::authenticateAccessTokensUsing()` and a custom token model don't apply to Rust routes.
 

@@ -4,7 +4,9 @@
 //! to the PHP session through one of `config('sanctum.guard')` first, as for a SPA, then the
 //! bearer token, looked up in `personal_access_tokens` the way
 //! `PersonalAccessToken::findToken()` does. Tokens the PHP app issued with `createToken()` work
-//! on Rust routes, with their abilities and expiry.
+//! on Rust routes, with their abilities and expiry. [`PhpAccessToken`] and [`PhpAbilities`] use
+//! the token the guard authenticated the request with, so a request with both a PHP login and a
+//! bearer token gets the session's transient token, as in PHP.
 //!
 //! ```ignore
 //! // src/app.rs
@@ -128,8 +130,9 @@ impl PhpSanctumConfig {
 /// A personal access token from `personal_access_tokens`, or Sanctum's `TransientToken` for a
 /// user logged in through the PHP session, which may do everything.
 ///
-/// Handlers take it as an extractor on routes protected by [`PhpSanctum`]. Without a valid
-/// token or session user, the extractor responds with a `401`.
+/// Handlers take it as an extractor on routes protected by [`PhpSanctum`], and get the token the
+/// guard authenticated the request with. Without a valid token or session user, the extractor
+/// responds with a `401`.
 #[derive(Debug, Clone)]
 pub struct PhpAccessToken {
     id: Option<i64>,
