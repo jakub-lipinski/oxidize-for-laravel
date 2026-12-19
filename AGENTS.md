@@ -324,3 +324,5 @@ The Compose demo uses MySQL. For native development, shop-rust can use `examples
 - 0.6.1, Sanctum session precedence (2026-12-19), #5 by @keithgulbro.
   - `PhpSanctum` records the token it authenticated with (the session's transient token, remember-me included, or the bearer token) in `TokenState::authenticated`; `PhpAccessToken` and `PhpAbilities` use it. Without the guard they check the bearer token first, then the session's unverified login.
   - Verified: Rust 135/135 in the workspace and 85/85 without default features (four new Sanctum tests; the new ones fail on 0.6.0), doctests, rustdoc, clippy with `-D warnings` on the workspace and four crate feature sets, fmt. CI passed on the PR (26/26 jobs; the macOS SQLite gates needed four reruns after GitHub found no arm64 runner).
+
+- Published v0.6.1 (2026-12-19): tag `v0.6.1`, GitHub release, `oxidize-laravel` 0.6.1 on crates.io and v0.6.1 on Packagist, after CI passed (26/26 jobs) on the release state. The website shows v0.6.1, and the sessions and auth page says that `PhpAccessToken` and `PhpAbilities` follow the Sanctum guard. A comment on #5 explains the follow-up for `PhpAbilities` without the guard.
