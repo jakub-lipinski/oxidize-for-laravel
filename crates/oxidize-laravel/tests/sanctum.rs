@@ -85,6 +85,10 @@ fn configure(name: &str, envs: &[(&str, &str)]) -> laravel::foundation::Applicat
                             .post("/orders", ok)
                             .middleware(PhpAbilities::any(["orders:create", "orders:delete"]));
                     });
+                // Against the docs, without the guard in front.
+                route
+                    .delete("/unguarded/orders", ok)
+                    .middleware(PhpAbilities::all(["orders:read", "orders:delete"]));
                 route.get("/limited", ok).middleware(PhpThrottle::new(3, 1));
                 route.get("/named", ok).middleware(PhpThrottle::named(
                     "api",
@@ -473,6 +477,36 @@ async fn a_stale_php_session_does_not_bypass_bearer_token_abilities(app: Applica
         .header("accept", "application/json")
         .await
         .assert_status(403);
+}
+
+#[laravel::test(app = session_app)]
+async fn an_unverified_php_session_does_not_bypass_bearer_token_abilities_without_the_guard(
+    app: Application,
+) {
+    let sanctum = seed().await;
+    let auth = fixture("auth.json");
+    let login_key = str(&auth, "/session_login_key");
+    let stale_payload = base64::Engine::encode(
+        &base64::engine::general_purpose::STANDARD,
+        serde_json::to_string(&json!({ login_key: 999 })).unwrap(),
+    );
+    let cookie = seed_session(Some(stale_payload)).await;
+    let limited = bearer(&sanctum, "limited");
+
+    // No guard checked the session's user, so the limited bearer token decides.
+    app.delete("/api/unguarded/orders")
+        .header("cookie", &cookie)
+        .header("authorization", &limited)
+        .header("accept", "application/json")
+        .await
+        .assert_status(403);
+
+    // A session alone still gets a transient token, as before.
+    app.delete("/api/unguarded/orders")
+        .header("cookie", &cookie)
+        .header("accept", "application/json")
+        .await
+        .assert_ok();
 }
 
 #[laravel::test(app = session_app)]

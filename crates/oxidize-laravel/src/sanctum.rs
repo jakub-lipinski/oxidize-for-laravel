@@ -217,12 +217,14 @@ impl<S: Send + Sync> FromRequestParts<S> for PhpAccessToken {
             return Ok(token.clone());
         }
 
-        let session = PhpSession::from_request_parts(parts, state).await?;
-        if let Some(token) = transient(&session).await? {
+        // Without the guard, nothing checked that the session's user still exists or kept
+        // their password, so a bearer token on the request wins over the session's login.
+        if let Some(token) = lookup(&parts.headers, token_state).await? {
             return Ok(token);
         }
 
-        lookup(&parts.headers, token_state)
+        let session = PhpSession::from_request_parts(parts, state).await?;
+        transient(&session)
             .await?
             .ok_or_else(|| laravel::abort(401))
     }
@@ -712,10 +714,12 @@ impl Middleware for PhpAbilities {
             .and_then(|state| state.authenticated.get())
         {
             token.clone()
-        } else if let Some(token) = transient(&PhpSession::of(&request).await?).await? {
+        } else if let Some(token) = PhpAccessToken::of(&request).await? {
+            // Without the guard, an unverified session login doesn't override a bearer token's
+            // abilities (see `PhpAccessToken::from_request_parts`).
             token
         } else {
-            PhpAccessToken::of(&request)
+            transient(&PhpSession::of(&request).await?)
                 .await?
                 .ok_or_else(|| laravel::abort(401))?
         };
