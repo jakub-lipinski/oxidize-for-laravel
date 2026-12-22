@@ -14,3 +14,16 @@ pub struct Product {
     #[belongs_to(foreign_key = "category_id", owner_key = "id")]
     pub category: BelongsTo<super::category::Category>,
 }
+
+impl Product {
+    /// `Product::netCentsFor()` in PHP: trade customers pay 15% less.
+    pub fn net_cents_for(&self, buyer: Option<&super::User>) -> u64 {
+        let net = u64::from(self.net_cents);
+
+        if buyer.is_some_and(|buyer| buyer.is_b2b) {
+            (net * 85 + 50) / 100
+        } else {
+            net
+        }
+    }
+}

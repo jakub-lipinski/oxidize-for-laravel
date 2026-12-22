@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AssistantController;
 use App\Http\Controllers\CatalogController;
 use App\Messages\SendQuote;
 use App\Models\Product;
@@ -58,6 +59,9 @@ Route::post('/search/{product}/quote', function (Request $request, Product $prod
 
     return redirect('/search?quoted=1');
 })->middleware(['auth', 'throttle:10,1']);
+
+Route::get('/assistant', [AssistantController::class, 'show'])->middleware('auth');
+Route::post('/assistant/php', [AssistantController::class, 'reply'])->middleware('auth');
 
 // Used by scripts/e2e.sh: logs a customer in with "remember me", fills their cart, and reports
 // what the Rust app should read from the same session...

@@ -5,6 +5,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends unzip \
     && pecl install redis && docker-php-ext-enable redis \
     && rm -rf /var/lib/apt/lists/*
 RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
+# The image starts at most 5 workers, and every open chat holds one.
+RUN printf '[www]\npm = static\npm.max_children = ${FPM_WORKERS}\n' > /usr/local/etc/php-fpm.d/zz-workers.conf
+ENV FPM_WORKERS=10
 COPY --from=composer /usr/bin/composer /usr/local/bin/composer
 WORKDIR /app
 COPY composer.json ./

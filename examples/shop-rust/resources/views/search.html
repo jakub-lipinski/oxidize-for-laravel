@@ -12,6 +12,7 @@
     <a class="brand" href="/">Oxidize Supply</a>
     <nav aria-label="Shop">
         <a href="/search" aria-current="page">Search</a>
+        <a href="/assistant">Assistant</a>
         <a href="/cart">Cart ({{ results.cart_count }})</a>
         {% if buyer and csrf %}
             <form method="post" action="/logout"><input type="hidden" name="_token" value="{{ csrf }}"><button class="secondary">Sign out</button></form>

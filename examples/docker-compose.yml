@@ -5,7 +5,7 @@ x-php: &php
   build:
     context: ..
     dockerfile: examples/shop-php/Dockerfile
-  environment:
+  environment: &php-environment
     APP_NAME: Oxidize Supply
     APP_ENV: local
     APP_DEBUG: "false"
@@ -30,6 +30,7 @@ x-php: &php
     MAIL_HOST: mailpit
     MAIL_PORT: 1025
     MAIL_FROM_ADDRESS: sales@example.com
+    OPENAI_COMPATIBLE_URL: http://model:11434/v1
 
 services:
   mysql:
@@ -62,6 +63,17 @@ services:
     ports:
       - "127.0.0.1:8025:8025"
 
+  # A stand-in for a language model, so the assistant needs no API key.
+  model:
+    image: node:22-alpine
+    command: ["node", "/server.mjs"]
+    init: true
+    environment:
+      FIRST_TOKEN_MS: ${FIRST_TOKEN_MS:-300}
+      TOKEN_DELAY_MS: ${TOKEN_DELAY_MS:-40}
+    volumes:
+      - ./fake-llm/server.mjs:/server.mjs:ro
+
   migrate:
     <<: *php
     command: ["php", "artisan", "migrate", "--seed", "--force"]
@@ -73,6 +85,9 @@ services:
 
   php:
     <<: *php
+    environment:
+      <<: *php-environment
+      FPM_WORKERS: ${FPM_WORKERS:-10}
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -91,6 +106,7 @@ services:
     volumes:
       - ./shop-php/nginx.conf:/etc/nginx/conf.d/default.conf:ro
       - ./shop-php/public/shop.css:/var/www/shop/shop.css:ro
+      - ./shop-php/public/assistant.js:/var/www/shop/assistant.js:ro
     depends_on:
       - php
 
@@ -116,6 +132,10 @@ services:
       OXIDIZE_SESSION_CONNECTION: default
       OXIDIZE_PHP_QUEUE_CONNECTION: redis
       OXIDIZE_LOGIN_URL: /login
+      OXIDIZE_AI_WRITES: "true"
+      AI_PROVIDER: ollama
+      OLLAMA_URL: http://model:11434/v1
+      OLLAMA_MODEL: demo
       SESSION_DRIVER: cookie
       SESSION_COOKIE: oxidize_rust_session
       CACHE_STORE: memory

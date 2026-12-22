@@ -116,7 +116,7 @@ async fn search(
         .map(|product| {
             let category = product.category.name.clone();
             let list_net = u64::from(product.net_cents);
-            let net = if is_b2b { (list_net * 85 + 50) / 100 } else { list_net };
+            let net = product.net_cents_for(buyer.as_ref());
             ResultRow {
                 id: product.id,
                 sku: product.sku,

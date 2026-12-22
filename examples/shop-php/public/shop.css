@@ -8,6 +8,8 @@
     --muted: #565d53;
     --line: #d3d5c9;
     --accent: #284a39;
+    --php: #4a5490;
+    --rust: #9a4219;
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
@@ -48,6 +50,26 @@ button:hover, .button:hover { background: #173a2a; }
 .cart-list { padding: 0; list-style: none; display: grid; gap: .7rem; }
 .cart-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
 .error { color: #8a231d; }
+.chat { max-width: 44rem; }
+.messages { display: grid; gap: 1.1rem; margin: 0 0 1.5rem; padding: 0; list-style: none; }
+.messages > li { min-width: 0; overflow-wrap: anywhere; scroll-margin-block: 1rem; }
+.messages p { margin: 0; }
+.question { font-size: 1.15rem; font-weight: 650; }
+.answer { display: grid; gap: .6rem; padding: .2rem 0 .2rem 1rem; border-left: 4px solid var(--php); }
+.answer[data-app="Rust"] { border-color: var(--rust); }
+.answered-by { color: var(--php); font-size: .9rem; font-weight: 650; }
+.answer[data-app="Rust"] .answered-by { color: var(--rust); }
+.found { margin: 0; padding: 0; list-style: none; }
+.found li { display: flex; justify-content: space-between; gap: 1rem; padding: .4rem 0; border-bottom: 1px solid var(--line); }
+.found .price { font-size: 1rem; }
+#composer { display: grid; gap: .9rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+.apps { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem; margin: 0; padding: 0; border: 0; }
+.apps legend { padding: 0; font-weight: 650; }
+.apps label { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; cursor: pointer; }
+.apps input { width: 1.15rem; min-height: 0; height: 1.15rem; margin: 0; accent-color: var(--php); }
+.apps input[value="Rust"] { accent-color: var(--rust); }
+[aria-disabled="true"] { opacity: .6; cursor: progress; }
+#chat-error:empty { display: none; }
 @media (max-width: 620px) {
     .filters { grid-template-columns: 1fr; }
     nav { gap: .55rem .9rem; }

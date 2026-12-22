@@ -1,7 +1,7 @@
 # One domain in front of both apps. Paths moved to Rust are listed in @rust;
 # everything else goes to the PHP app.
 :8080 {
-	@rust path /search /search/*
+	@rust path /search /search/* /assistant/rust
 
 	handle @rust {
 		# Rust closes connections idle for 75 seconds, Caddy keeps them for 2 minutes.

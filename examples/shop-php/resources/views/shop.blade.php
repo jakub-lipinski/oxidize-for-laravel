@@ -12,6 +12,7 @@
     <a class="brand" href="/">Oxidize Supply</a>
     <nav aria-label="Shop">
         <a href="/search">Search</a>
+        <a href="/assistant" @if (request()->is('assistant')) aria-current="page" @endif>Assistant</a>
         <a href="/cart">Cart ({{ array_sum(array_column(session('cart.items', []), 'qty')) }})</a>
         @auth
             <form method="post" action="/logout">@csrf <button class="secondary">Sign out</button></form>

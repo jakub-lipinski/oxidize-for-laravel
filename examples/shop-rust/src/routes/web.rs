@@ -3,7 +3,7 @@ use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 use oxidize_laravel::{PhpAuth, PhpCsrf, PhpThrottle};
 
-use crate::http::handlers::{account, php_session, search, welcome};
+use crate::http::handlers::{account, assistant, php_session, search, welcome};
 use crate::models::User;
 
 pub fn routes(route: &mut Router) {
@@ -16,6 +16,12 @@ pub fn routes(route: &mut Router) {
         .middleware(Authenticate::via::<PhpAuth<User>>())
         // The PHP route's throttle:10,1, counted in the PHP app's cache...
         .middleware(PhpThrottle::new(10, 1));
+
+    route
+        .post("/assistant/rust", assistant::reply)
+        .without_middleware::<PreventRequestForgery>()
+        .middleware(PhpCsrf)
+        .middleware(Authenticate::via::<PhpAuth<User>>());
 
     route.fallback(async || laravel::abort(404));
 }
