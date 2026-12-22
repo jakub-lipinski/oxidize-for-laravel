@@ -62,7 +62,7 @@ jobs:
             - name: Lint the crate without default features and with every database driver
               run: |
                   cargo clippy -p oxidize-laravel --all-targets --no-default-features -- -D warnings
-                  cargo clippy -p oxidize-laravel --all-targets --features database-sqlite,database-mysql,database-postgres -- -D warnings
+                  cargo clippy -p oxidize-laravel --all-targets --features ai,database-sqlite,database-mysql,database-postgres -- -D warnings
 
             - name: Test the workspace
               run: cargo nextest run --workspace
@@ -99,7 +99,7 @@ jobs:
             - uses: shivammathur/setup-php@v2
               with:
                   php-version: ${{ matrix.php }}
-                  extensions: redis, pdo_sqlite
+                  extensions: intl, redis, pdo_sqlite
                   coverage: none
 
             - name: Install dependencies
