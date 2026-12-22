@@ -11,6 +11,7 @@ use Oxidize\Console\FixturesCommand;
 use Oxidize\Console\ImportCommand;
 use Oxidize\Console\InstallCommand;
 use Oxidize\Console\JobsCommand;
+use Oxidize\Console\LangCommand;
 use Oxidize\Console\ManifestCommand;
 use Oxidize\Console\ProxyCommand;
 use Oxidize\Console\SchemaFixturesCommand;
@@ -55,6 +56,7 @@ class OxidizeServiceProvider extends ServiceProvider
                 ShadowCommand::class,
                 JobsCommand::class,
                 ImportCommand::class,
+                LangCommand::class,
                 DeployCommand::class,
             ]);
         }

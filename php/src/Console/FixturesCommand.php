@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Redis;
@@ -35,6 +36,7 @@ use Oxidize\Fixtures\ProcessOrder;
 use Oxidize\Fixtures\SyncCustomer;
 use Oxidize\Fixtures\WalletBalanceUpdated;
 use Oxidize\PhpJobs;
+use Oxidize\Translations;
 use ReflectionClass;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
@@ -122,6 +124,7 @@ class FixturesCommand extends Command
             $this->lockFixtures();
             $this->rateLimiterFixtures($user);
             $this->sanctumFixtures($user);
+            $this->langFixtures();
             $this->horizonFixtures();
         } finally {
             $connection->rollBack();
@@ -1397,6 +1400,85 @@ class FixturesCommand extends Command
     }
 
     /** A value for JSON, with binary strings as base64. */
+    /**
+     * Translation files, what oxidize:lang makes of them, and what trans_choice() shows for each
+     * count, which the Rust app must show too.
+     */
+    private function langFixtures(): void
+    {
+        $apples = ':count apple|:count apples';
+        $php = [
+            'en/shop.php' => ['cart' => '{0} Your cart is empty|{1} One item|[2,*] :count items', 'greeting' => 'Hello, :Name!'],
+            'pl.json' => [
+                'Welcome back, :name!' => 'Witaj ponownie, :name!',
+                'Log in | Shop' => 'Logowanie | Sklep',
+                $apples => ':count jabłko|:count jabłka|:count jabłek',
+            ],
+            'pl/shop.php' => ['cart' => '{0} Twój koszyk jest pusty|{1} Jedna rzecz|[2,4] :count rzeczy|[5,*] Aż :count rzeczy', 'greeting' => 'Cześć, :Name!'],
+            'pl/validation.php' => ['required' => 'Pole :attribute jest wymagane.', 'attributes' => ['last_name' => 'nazwisko']],
+            'de/shop.php' => ['cart' => '{0} Dein Warenkorb ist leer|{1} Ein Artikel|[2,*] :count Artikel'],
+            'fr.json' => [$apples => ':count pomme|:count pommes'],
+            'ru.json' => [$apples => ':count яблоко|:count яблока|:count яблок'],
+            'cs.json' => [$apples => ':count jablko|:count jablka|:count jablek'],
+            'ar.json' => [$apples => 'صفر|واحد|اثنان|:count قليل|:count كثير|:count آخر'],
+            'ja.json' => [$apples => 'りんご:count個'],
+            'pt_BR.json' => [$apples => ':count maçã|:count maçãs'],
+        ];
+        $counts = [...range(0, 130), 1000, 1000000];
+        $path = sys_get_temp_dir().'/oxidize-lang-'.Str::random(8);
+        $original = lang_path();
+
+        try {
+            foreach ($php as $file => $lines) {
+                File::ensureDirectoryExists(dirname("$path/$file"));
+                File::put("$path/$file", str_ends_with($file, '.json')
+                    ? json_encode($lines, JSON_THROW_ON_ERROR)
+                    : '<?php return '.var_export($lines, true).';');
+            }
+            app()->useLangPath($path);
+            $this->forgetTranslator();
+
+            $translations = app(Translations::class);
+            $rust = $plurals = [];
+            foreach ($translations->locales() as $locale) {
+                $rust[$locale] = (object) $translations->for($locale);
+                foreach ([$apples => ':count apples', 'shop.cart' => ':count items'] as $key => $text) {
+                    if (app('translator')->hasForLocale($key, $locale)) {
+                        $plurals[] = [
+                            'locale' => $locale,
+                            'php_key' => $key,
+                            'rust_text' => $text,
+                            'counts' => $counts,
+                            'texts' => array_map(fn (int $count) => trans_choice($key, $count, [], $locale), $counts),
+                        ];
+                    }
+                }
+            }
+        } finally {
+            app()->useLangPath($original);
+            $this->forgetTranslator();
+            File::deleteDirectory($path);
+        }
+
+        $this->fixtures['lang.json'] = [
+            'sources' => [
+                'Illuminate/Translation/Translator.php (get, choice)',
+                'Illuminate/Translation/MessageSelector.php (choose, getPluralIndex)',
+                'Illuminate/Translation/FileLoader.php (loadPaths, loadJsonPaths)',
+            ],
+            'php' => $php,
+            'rust' => $rust,
+            'plurals' => $plurals,
+        ];
+    }
+
+    private function forgetTranslator(): void
+    {
+        app()->forgetInstance('translator');
+        app()->forgetInstance('translation.loader');
+        \Illuminate\Support\Facades\Lang::clearResolvedInstance('translator');
+    }
+
     private function describeBinary(mixed $value): mixed
     {
         if (is_string($value) && ! mb_check_encoding($value, 'UTF-8')) {
