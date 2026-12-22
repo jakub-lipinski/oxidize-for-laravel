@@ -52,6 +52,7 @@ class DoctorCommand extends Command
         $this->checkToolchain($toolchain, $rust);
         $this->checkManifest($manifest);
         $this->checkDatabase($rustEnv);
+        $this->checkConversations($manifest);
 
         if ($this->option('local')) {
             foreach (['Session', 'Auth bridge', 'Cache', 'Queue bridge', 'Proxy', 'Versions'] as $group) {
@@ -173,6 +174,49 @@ class DoctorCommand extends Command
         }
 
         $this->result('Database', 'pass', "Both apps use the same $driver database.");
+    }
+
+    /**
+     * Laravel's AI SDKs for PHP and Rust store conversations in tables with the same names and
+     * different columns. Reported only when the PHP app has laravel/ai.
+     */
+    private function checkConversations(Manifest $manifest): void
+    {
+        $ai = $manifest->ai();
+        if ($ai === null) {
+            return;
+        }
+
+        $table = $ai['messages_table'];
+        try {
+            $columns = Schema::connection($ai['connection'])->getColumnListing($table);
+        } catch (Throwable) {
+            $columns = [];
+        }
+
+        if ($columns === []) {
+            $this->result('AI conversations', 'skip', "laravel/ai's table $table doesn't exist. Publish and run its migrations if your agents remember conversations.");
+
+            return;
+        }
+
+        // The steps column is PHP's, the payload column Rust's (laravel::ai::tables!())...
+        if (! in_array('steps', $columns, true)) {
+            $this->result('AI conversations', 'fail', "$table has the columns of Laravel Rust's AI SDK, so PHP's agents can't store conversations in it.", "Give PHP's tables other names under conversations.tables in config/ai.php, run laravel/ai's migration, then php artisan oxidize:manifest.");
+
+            return;
+        }
+
+        $migrations = glob($manifest->rustPath('database/migrations/*.rs')) ?: [];
+        foreach ($migrations as $migration) {
+            if ($table === 'agent_conversation_messages' && str_contains((string) file_get_contents($migration), 'ai::tables!')) {
+                $this->result('AI conversations', 'fail', basename($migration)." creates $table, which PHP's laravel/ai already uses with other columns.", 'Delete that migration and use PHP\'s conversations through PhpConversations, or keep the Rust app\'s AI tables in a database of its own.');
+
+                return;
+            }
+        }
+
+        $this->result('AI conversations', 'pass', "$table belongs to PHP. Rust agents read it through PhpConversations, not for_user().");
     }
 
     /**
