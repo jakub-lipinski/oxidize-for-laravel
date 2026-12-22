@@ -26,7 +26,7 @@
 //! | `OXIDIZE_SESSION_TABLE` / `SESSION_TABLE` | `sessions` | The database driver's table |
 //! | `OXIDIZE_SESSION_CONNECTION` / `SESSION_CONNECTION` | none | The Rust database connection, or the PHP Redis connection (`default` or `cache`) |
 //! | `OXIDIZE_SESSION_STORE` / `SESSION_STORE` | none | Only `redis` is supported |
-//! | `OXIDIZE_REDIS_URL`, `_HOST`, `_PORT`, `_USERNAME`, `_PASSWORD`, `_DB`, `_CACHE_DB` | `127.0.0.1:6379`, db 0 and 1 | The PHP app's Redis |
+//! | `OXIDIZE_REDIS_URL`, `_SCHEME`, `_HOST`, `_PORT`, `_USERNAME`, `_PASSWORD`, `_DB`, `_CACHE_DB` | `127.0.0.1:6379`, db 0 and 1 | The PHP app's Redis |
 //! | `OXIDIZE_REDIS_PREFIX` / `REDIS_PREFIX` | `Str::slug(APP_NAME).'-database-'` | phpredis key prefix |
 //! | `OXIDIZE_CACHE_PREFIX` / `CACHE_PREFIX` | `Str::slug(APP_NAME).'-cache-'` | Cache key prefix |
 //! | `OXIDIZE_SESSION_FILES` only | none | The PHP app's `storage/framework/sessions`, for the file driver |

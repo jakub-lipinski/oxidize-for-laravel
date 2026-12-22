@@ -60,3 +60,23 @@ it('writes systemd units for the server and the worker', function () {
         ->toContain("ExecStart=\"/srv/my shop/rust/target/release/rust\" queue:work oxidize\n")
         ->toContain('TimeoutStopSec=150');
 });
+
+it('gives the Rust app a TLS Redis URL', function (array $redis, string $url) {
+    $rust = sys_get_temp_dir().'/oxidize-redis-'.bin2hex(random_bytes(4));
+    mkdir($rust);
+    file_put_contents($rust.'/.env.example', "REDIS_URL=redis://127.0.0.1:6379\n");
+    config()->set('database.redis.default', $redis);
+
+    try {
+        RustApp::connectEnv($rust, '# test');
+
+        expect(RustApp::env($rust)['REDIS_URL'])->toBe($url);
+    } finally {
+        (new Illuminate\Filesystem\Filesystem)->deleteDirectory($rust);
+    }
+})->with([
+    'tls in the host' => [['host' => 'tls://cache.internal', 'password' => 'p@ss', 'port' => 6380], 'rediss://:p%40ss@cache.internal:6380'],
+    'tls as the scheme' => [['scheme' => 'tls', 'host' => 'cache.internal', 'port' => 6380], 'rediss://cache.internal:6380'],
+    'tls in the url' => [['url' => 'tls://user:secret@cache.internal:6380/1'], 'rediss://user:secret@cache.internal:6380/1'],
+    'no tls' => [['host' => 'redis', 'port' => 6379], 'redis://redis:6379'],
+]);

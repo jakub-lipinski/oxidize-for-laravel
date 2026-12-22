@@ -2,6 +2,8 @@
 
 namespace Oxidize;
 
+use Illuminate\Support\Str;
+
 /**
  * Edits to the Rust app's source that both oxidize:install and oxidize:doctor --fix make.
  */
@@ -177,11 +179,16 @@ class RustApp
         );
     }
 
+    /** The default Redis connection as a URL the Rust client reads: redis://, or rediss:// for TLS. */
     private static function redisUrl(): string
     {
         $redis = (array) config('database.redis.default');
         if (! empty($redis['url'])) {
-            return (string) $redis['url'];
+            $url = (string) $redis['url'];
+
+            return str_contains($url, '://')
+                ? self::redisScheme(Str::before($url, '://')).'://'.Str::after($url, '://')
+                : $url;
         }
 
         $credentials = '';
@@ -189,7 +196,16 @@ class RustApp
             $credentials = rawurlencode((string) ($redis['username'] ?? '')).':'.rawurlencode((string) $redis['password']).'@';
         }
 
-        return sprintf('redis://%s%s:%s', $credentials, $redis['host'] ?? '127.0.0.1', $redis['port'] ?? 6379);
+        // phpredis takes the scheme from the scheme option or the host (PhpRedisConnector::formatHost)...
+        $host = (string) ($redis['host'] ?? '127.0.0.1');
+        $scheme = str_contains($host, '://') ? Str::before($host, '://') : ($redis['scheme'] ?? 'tcp');
+
+        return sprintf('%s://%s%s:%s', self::redisScheme($scheme), $credentials, Str::after($host, '://'), $redis['port'] ?? 6379);
+    }
+
+    private static function redisScheme(string $scheme): string
+    {
+        return in_array(strtolower($scheme), ['tls', 'rediss', 'valkeys'], true) ? 'rediss' : 'redis';
     }
 
     private static function envValue(string $value): string

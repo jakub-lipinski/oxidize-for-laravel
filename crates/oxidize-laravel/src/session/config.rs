@@ -113,7 +113,10 @@ pub struct CookieAttributes {
 pub struct PhpRedisConfig {
     /// `REDIS_URL`. Its parts win over the others, as in `ConfigurationUrlParser`.
     pub url: Option<String>,
-    /// `REDIS_HOST`, default `127.0.0.1`.
+    /// The connection's `scheme`, such as `tls`.
+    pub scheme: Option<String>,
+    /// `REDIS_HOST`, default `127.0.0.1`. phpredis also takes the scheme here, as in
+    /// `tls://redis.internal`.
     pub host: String,
     /// `REDIS_PORT`, default 6379.
     pub port: u16,
@@ -202,6 +205,8 @@ impl PhpSessionConfig {
             ),
             redis: PhpRedisConfig {
                 url: redis_url,
+                scheme: nonempty(vars.oxidize_only("REDIS_SCHEME"))
+                    .or_else(|| default_redis.and_then(|redis| redis.scheme.clone())),
                 host: nonempty(vars.oxidize_only("REDIS_HOST"))
                     .or_else(|| default_redis.and_then(|redis| redis.host.clone()))
                     .unwrap_or_else(|| "127.0.0.1".to_owned()),
@@ -302,6 +307,7 @@ impl PhpSessionConfig {
             cache_prefix: vars.get("CACHE_PREFIX"),
             redis: PhpRedisConfig {
                 url: optional("REDIS_URL"),
+                scheme: optional("REDIS_SCHEME"),
                 host: vars
                     .get("REDIS_HOST")
                     .unwrap_or_else(|| "127.0.0.1".to_owned()),
@@ -431,17 +437,24 @@ impl PhpRedisConfig {
                 (Some(user), None) => format!("{}@", encode(user)),
                 (None, None) => String::new(),
             };
+            // PhpRedisConnector::formatHost(): the scheme comes from `scheme` or the host...
+            let (scheme, host) = match self.host.split_once("://") {
+                Some((scheme, host)) => (scheme, host),
+                None => (self.scheme.as_deref().unwrap_or("tcp"), self.host.as_str()),
+            };
             return Ok((
-                format!("redis://{credentials}{}:{}", self.host, self.port),
+                format!(
+                    "{}://{credentials}{host}:{}",
+                    client_scheme(scheme),
+                    self.port
+                ),
                 database,
             ));
         };
 
-        // phpredis spells TLS as tls://, the Rust client as rediss://...
         let url = match url.split_once("://") {
-            Some(("tls", rest)) => format!("rediss://{rest}"),
-            Some(("tcp", rest)) => format!("redis://{rest}"),
-            _ => url.clone(),
+            Some((scheme, rest)) => format!("{}://{rest}", client_scheme(scheme)),
+            None => url.clone(),
         };
 
         // A database in the URL's path wins over REDIS_DB, as in ConfigurationUrlParser...
@@ -474,6 +487,15 @@ fn with_password(url: &str, password: Option<&str>) -> String {
             &rest[authority_end..]
         ),
         None => format!("{scheme}://:{}@{rest}", encode(password)),
+    }
+}
+
+/// PHP's scheme as the Rust client spells it: `rediss` for TLS, which PHP writes as `tls` or, in
+/// a URL, also as `rediss` or `valkeys` (`ConfigurationUrlParser::$driverAliases`).
+fn client_scheme(scheme: &str) -> &'static str {
+    match scheme.to_ascii_lowercase().as_str() {
+        "tls" | "rediss" | "valkeys" => "rediss",
+        _ => "redis",
     }
 }
 

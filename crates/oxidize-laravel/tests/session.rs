@@ -214,6 +214,34 @@ fn builds_the_php_redis_connection() {
         ("rediss://user:secret@redis.internal:6380".to_owned(), 2)
     );
 
+    // PhpRedisConnector::formatHost(): TLS as a scheme, or in the host...
+    for tls in [
+        &[
+            ("REDIS_HOST", "tls://cache.internal"),
+            ("REDIS_PORT", "6380"),
+        ][..],
+        &[
+            ("REDIS_HOST", "cache.internal"),
+            ("REDIS_PORT", "6380"),
+            ("REDIS_SCHEME", "tls"),
+        ][..],
+        &[("REDIS_URL", "rediss://cache.internal:6380")][..],
+        &[("REDIS_URL", "valkeys://cache.internal:6380")][..],
+    ] {
+        assert_eq!(
+            config(tls).redis.connection("cache").unwrap(),
+            ("rediss://cache.internal:6380".to_owned(), 1)
+        );
+    }
+    assert_eq!(
+        config(&[("REDIS_HOST", "tcp://redis")])
+            .redis
+            .connection("default")
+            .unwrap()
+            .0,
+        "redis://redis:6379"
+    );
+
     let url_database = config(&[
         ("REDIS_URL", "redis://redis.internal:6379/5"),
         ("REDIS_DB", "2"),
