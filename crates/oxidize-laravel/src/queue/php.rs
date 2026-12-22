@@ -349,16 +349,15 @@ async fn push_to_database(
         query = query.connection(connection.clone());
     }
 
-    query
-        .insert(values! {
-            queue: job.queue.clone(),
-            payload: json_encode(&job.payload),
-            attempts: 0_i64,
-            reserved_at: None::<i64>,
-            available_at: available_at,
-            created_at: now,
-        })
-        .await?;
+    let insert = query.insert(values! {
+        queue: job.queue.clone(),
+        payload: json_encode(&job.payload),
+        attempts: 0_i64,
+        reserved_at: None::<i64>,
+        available_at: available_at,
+        created_at: now,
+    });
+    crate::db::at_most_once(config.php_database_connection.as_deref(), insert).await?;
 
     Ok(())
 }

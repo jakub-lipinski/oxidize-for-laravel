@@ -70,10 +70,12 @@ jobs:
             - name: Test the crate on its own features
               run: cargo nextest run -p oxidize-laravel --no-default-features
 
-            - name: Test model import against MySQL
+            - name: Test model import and lost connections against MySQL
               env:
                   OXIDIZE_TEST_MYSQL_URL: mysql://oxidize:fixture@127.0.0.1:${{ job.services.mysql.ports['3306'] }}/oxidize_fixture
-              run: cargo test -p oxidize-laravel --features database-mysql --test import -- --ignored
+              run: |
+                  cargo test -p oxidize-laravel --features database-mysql --test import -- --ignored
+                  cargo test -p oxidize-laravel --features database-mysql --test lost_connection -- --ignored
 
             - name: Doctests
               run: cargo test --doc --workspace

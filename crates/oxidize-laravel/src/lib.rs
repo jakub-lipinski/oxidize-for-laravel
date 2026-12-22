@@ -14,6 +14,8 @@ pub mod cache;
 mod console;
 pub mod cookie;
 pub mod csrf;
+#[cfg(feature = "database")]
+mod db;
 pub mod encryption;
 mod env;
 pub mod front_door;

@@ -542,7 +542,7 @@ impl PhpCacheStore {
                 Ok(added.is_some())
             }
             #[cfg(feature = "database")]
-            Backend::Database { .. } => {
+            Backend::Database { connection, .. } => {
                 use laravel::db::{col, values};
 
                 // DatabaseStore::add() reads first, which deletes an expired row...
@@ -555,14 +555,13 @@ impl PhpCacheStore {
                     .delete()
                     .await?;
 
-                let inserted = self
-                    .table()
-                    .insert_or_ignore(values! {
-                        key: prefixed,
-                        value: stored,
-                        expiration: expiration(ttl),
-                    })
-                    .await?;
+                // Run twice, the insert would find its own row and report the key as taken...
+                let insert = self.table().insert_or_ignore(values! {
+                    key: prefixed,
+                    value: stored,
+                    expiration: expiration(ttl),
+                });
+                let inserted = crate::db::at_most_once(connection.as_deref(), insert).await?;
                 Ok(inserted > 0)
             }
             #[allow(unreachable_patterns)]
@@ -586,7 +585,9 @@ impl PhpCacheStore {
                     .await?,
             )),
             #[cfg(feature = "database")]
-            Backend::Database { prefix, .. } => {
+            Backend::Database {
+                connection, prefix, ..
+            } => {
                 use laravel::db::{col, values};
 
                 let prefixed = format!("{prefix}{key}");
@@ -611,11 +612,12 @@ impl PhpCacheStore {
                     let new = number.saturating_add(by);
                     let (_, stored) = self.database_row(key, &PhpValue::Int(new));
 
-                    let updated = self
+                    // Run twice, the update would miss its own new value and count again...
+                    let update = self
                         .table()
                         .filter(col("key").eq(prefixed.clone()) & col("value").eq(current))
-                        .update(values! { value: stored })
-                        .await?;
+                        .update(values! { value: stored });
+                    let updated = crate::db::at_most_once(connection.as_deref(), update).await?;
                     if updated > 0 {
                         return Ok(Some(new));
                     }

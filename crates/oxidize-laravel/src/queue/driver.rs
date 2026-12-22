@@ -100,16 +100,15 @@ impl Driver for OxidizeDriver {
             Storage::Database { connection, table } => {
                 use laravel::db::values;
 
-                database_table(connection, table)
-                    .insert(values! {
-                        queue: queue.to_owned(),
-                        payload: json,
-                        attempts: 0_i64,
-                        reserved_at: None::<i64>,
-                        available_at: available_at,
-                        created_at: now,
-                    })
-                    .await?;
+                let insert = database_table(connection, table).insert(values! {
+                    queue: queue.to_owned(),
+                    payload: json,
+                    attempts: 0_i64,
+                    reserved_at: None::<i64>,
+                    available_at: available_at,
+                    created_at: now,
+                });
+                crate::db::at_most_once(connection.as_deref(), insert).await?;
             }
             #[cfg(feature = "redis")]
             Storage::Redis { prefix } => {
