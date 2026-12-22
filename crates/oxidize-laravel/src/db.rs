@@ -1,4 +1,6 @@
-//! Writes that mustn't run twice.
+//! Writes that mustn't run twice, and timestamps as Eloquent writes them.
+
+use laravel::time::Timestamp;
 
 /// Runs a write in a transaction of its own, so it runs at most once.
 ///
@@ -17,4 +19,12 @@ pub(crate) async fn at_most_once<T>(
     };
 
     connection.transaction(async |_| write.await).await
+}
+
+/// A timestamp as Eloquent writes it: `Y-m-d H:i:s` in the app's timezone.
+pub(crate) fn stored_time(time: Timestamp, timezone: &str) -> String {
+    time.in_tz(timezone)
+        .unwrap_or_else(|_| time.to_zoned_datetime(laravel::time::tz::TimeZone::UTC))
+        .strftime("%Y-%m-%d %H:%M:%S")
+        .to_string()
 }

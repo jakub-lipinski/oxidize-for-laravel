@@ -71,6 +71,7 @@ class Manifest
             'auth' => $this->auth(),
             'sanctum' => $this->sanctum(),
             'queue' => $this->queue(),
+            'ai' => $this->ai(),
         ];
 
         $manifest['hash'] = self::hash($manifest);
@@ -209,6 +210,7 @@ class Manifest
             config('queue.connections.database.connection'),
             ...array_map(fn ($store) => $store['driver'] === 'database' ? $store['connection'] : null, $this->cacheStores()),
             ...array_map(fn ($store) => $store['driver'] === 'database' ? $store['lock_connection'] : null, $this->cacheStores()),
+            $this->ai()['connection'] ?? null,
         ]));
 
         $connections = [];
@@ -311,24 +313,49 @@ class Manifest
             return null;
         }
 
-        // PersonalAccessToken::tokenable is a morphTo, so tokens name the model's morph class...
-        $model = config('auth.providers.'.config('auth.guards.'.config('auth.defaults.guard', 'web').'.provider').'.model');
-        $tokenableType = null;
-        if (is_string($model) && class_exists($model)) {
-            try {
-                $tokenableType = (new $model)->getMorphClass();
-            } catch (Throwable) {
-                $tokenableType = $model;
-            }
-        }
-
         return [
             'stateful' => array_values(array_filter((array) config('sanctum.stateful', []))),
             'guard' => (array) config('sanctum.guard', ['web']),
             'expiration' => config('sanctum.expiration'),
             'token_prefix' => (string) config('sanctum.token_prefix', ''),
-            'tokenable_type' => $tokenableType,
+            // PersonalAccessToken::tokenable is a morphTo, so tokens name the model's morph class.
+            'tokenable_type' => $this->userMorphClass(),
         ];
+    }
+
+    /**
+     * Where laravel/ai stores conversations (Laravel\Ai\Storage\DatabaseConversationStore and
+     * Laravel\Ai\Models\Conversation), or null when it isn't installed.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function ai(): ?array
+    {
+        if (! class_exists(\Laravel\Ai\AiServiceProvider::class)) {
+            return null;
+        }
+
+        return [
+            'connection' => config('ai.conversations.connection'),
+            'conversations_table' => (string) config('ai.conversations.tables.conversations', 'agent_conversations'),
+            'messages_table' => (string) config('ai.conversations.tables.messages', 'agent_conversation_messages'),
+            'participant_type' => $this->userMorphClass(),
+        ];
+    }
+
+    /** The morph class of the default guard's users, such as App\Models\User. */
+    protected function userMorphClass(): ?string
+    {
+        $model = config('auth.providers.'.config('auth.guards.'.config('auth.defaults.guard', 'web').'.provider').'.model');
+        if (! is_string($model) || ! class_exists($model)) {
+            return null;
+        }
+
+        try {
+            return (new $model)->getMorphClass();
+        } catch (Throwable) {
+            return $model;
+        }
     }
 
     /** @return array<string, mixed> */

@@ -53,11 +53,13 @@ database-postgres = ["database", "laravel-rust/database-postgres"]
 database-sqlite = ["database", "laravel-rust/database-sqlite"]
 # Internal: enabled by the driver features above. Don't enable it on its own.
 database = []
+# Conversations shared with PHP's laravel/ai (`PhpConversations`). Needs a database feature too.
+ai = ["laravel-rust/ai"]
 # The redis session driver.
 redis = ["laravel-rust/redis"]
 
 [package.metadata.docs.rs]
-features = ["database-sqlite", "redis"]
+features = ["ai", "database-sqlite", "redis"]
 
 [dev-dependencies]
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }

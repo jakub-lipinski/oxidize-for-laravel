@@ -312,7 +312,9 @@ impl PhpTokens {
 
             self.table()
                 .filter(col("id").eq(row.id))
-                .update(values! { last_used_at: self.stored_now(now) })
+                .update(
+                    values! { last_used_at: crate::db::stored_time(now, &self.config.timezone) },
+                )
                 .await?;
         }
 
@@ -406,14 +408,6 @@ impl PhpTokens {
             .datetime()
             .in_tz(&self.config.timezone)
             .map_or(stored, |zoned| zoned.timestamp())
-    }
-
-    /// `now()` as Eloquent writes it: `Y-m-d H:i:s` in the app's timezone.
-    fn stored_now(&self, now: Timestamp) -> String {
-        now.in_tz(&self.config.timezone)
-            .unwrap_or_else(|_| now.to_zoned_datetime(laravel::time::tz::TimeZone::UTC))
-            .strftime("%Y-%m-%d %H:%M:%S")
-            .to_string()
     }
 }
 

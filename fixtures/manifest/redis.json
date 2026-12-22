@@ -102,5 +102,11 @@
             "queue": "default"
         }
     },
+    "ai": {
+        "connection": null,
+        "conversations_table": "agent_conversations",
+        "messages_table": "agent_conversation_messages",
+        "participant_type": "App\\Models\\User"
+    },
     "hash": "sha256:1876c6b5061de5da9111996c06cd508b1d5a71563b13ada4eb8cab7bbd9e4cae"
 }

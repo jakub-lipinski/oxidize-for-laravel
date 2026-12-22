@@ -8,6 +8,8 @@
 /// Composer package.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
+#[cfg(all(feature = "ai", feature = "database"))]
+pub mod ai;
 #[cfg(feature = "database")]
 pub mod auth;
 pub mod cache;
@@ -29,6 +31,8 @@ pub mod session;
 pub mod shadow;
 pub mod throttle;
 
+#[cfg(all(feature = "ai", feature = "database"))]
+pub use ai::{PhpConversation, PhpConversations};
 #[cfg(feature = "database")]
 pub use auth::{PhpAuth, PhpAuthServiceProvider};
 pub use cache::{PhpCache, PhpCacheConfig, PhpLock};
@@ -63,6 +67,8 @@ impl ServiceProvider for OxidizeServiceProvider {
     fn config(&self, config: &mut Config, env: &Env) {
         config.set(PhpSessionConfig::from_env(env));
         config.set(PhpCacheConfig::from_env(env));
+        #[cfg(all(feature = "ai", feature = "database"))]
+        config.set(ai::PhpConversationsConfig::from_env(env));
         if let Some(front_door) = front_door::FrontDoor::from_lookup(|name| env.get::<String>(name))
         {
             config.set(front_door);
@@ -149,6 +155,12 @@ impl ServiceProvider for OxidizeServiceProvider {
             }
 
             Ok(PhpSessions::new(config)?)
+        });
+
+        #[cfg(all(feature = "ai", feature = "database"))]
+        app.singleton(async |app| {
+            let config = app.config().section::<ai::PhpConversationsConfig>();
+            Ok(PhpConversations::new(config.clone()))
         });
 
         // The PHP cache, built on first use: a cache misconfiguration shouldn't stop an app that

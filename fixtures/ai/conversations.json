@@ -1,0 +1,462 @@
+{
+    "meta": {
+        "generator": "php artisan oxidize:fixtures (jakub-lipinski/oxidize-for-laravel)",
+        "laravel_version": "13.45.0",
+        "php_version": "8.4.29",
+        "generated_at": "2026-12-22T18:01:31+00:00",
+        "generated_at_unix": 1797962491,
+        "app_name": "Laravel",
+        "keys": {
+            "app_key": "base64:7xnv+qtYMN9HBaGiNNQN/UjBwlytt0INouezsv606LU=",
+            "app_previous_keys": [
+                "base64:GJ2ItykqNqIXOE3RDUGjg3Wb5qs2gBn7Ilh8oaNCuHE="
+            ],
+            "ciphers": [
+                "AES-256-CBC",
+                "AES-256-GCM"
+            ],
+            "note": "Test-only keys, published on purpose. Sessions, auth and queue fixtures use AES-256-CBC."
+        }
+    },
+    "sources": [
+        "laravel/ai src/Storage/DatabaseConversationStore.php (storeUserMessage, storeAssistantMessage, stepsFor, toolCallsFor, getLatestConversationMessages, assistantTurnFrom)",
+        "laravel/ai src/Middleware/RememberConversation.php (openTurn, rememberFailedTurn)",
+        "laravel/ai src/Files/File.php (fromArray)"
+    ],
+    "ai_version": "v1.7.0",
+    "timezone": "UTC",
+    "agent": "Oxidize\\Fixtures\\OrderAssistant",
+    "participant_type": "App\\Models\\User",
+    "participant_id": 1,
+    "conversations": {
+        "completed": {
+            "conversation": {
+                "id": "01a29eea-6771-7a8f-8d37-ef7d99c95c80",
+                "participant_type": "App\\Models\\User",
+                "participant_id": 1,
+                "title": "Gdzie jest moje zamówienie nr 7? \"pilne\" / proszę",
+                "created_at": "2026-12-22 18:01:31",
+                "updated_at": "2026-12-22 18:01:31"
+            },
+            "rows": [
+                {
+                    "id": "01a29eea-677a-7f78-b62e-a50569311f8c",
+                    "conversation_id": "01a29eea-6771-7a8f-8d37-ef7d99c95c80",
+                    "participant_type": "App\\Models\\User",
+                    "participant_id": 1,
+                    "agent": "Oxidize\\Fixtures\\OrderAssistant",
+                    "role": "user",
+                    "content": "Gdzie jest moje zamówienie nr 7? \"pilne\" / proszę",
+                    "attachments": "[]",
+                    "steps": "[]",
+                    "usage": "[]",
+                    "meta": "[]",
+                    "status": "completed",
+                    "created_at": "2026-12-22 18:01:31",
+                    "updated_at": "2026-12-22 18:01:31"
+                },
+                {
+                    "id": "01a29eea-677b-720c-b63f-42ebbd52b064",
+                    "conversation_id": "01a29eea-6771-7a8f-8d37-ef7d99c95c80",
+                    "participant_type": "App\\Models\\User",
+                    "participant_id": 1,
+                    "agent": "Oxidize\\Fixtures\\OrderAssistant",
+                    "role": "assistant",
+                    "content": "Sprawdzam.\n\nZamówienie 7 zostało wysłane.",
+                    "attachments": "[]",
+                    "steps": "[{\"content\":\"Sprawdzam.\",\"tool_calls\":[{\"id\":\"toolu_1\",\"name\":\"LookUpOrder\",\"arguments\":{\"order\":7},\"result_id\":\"toolu_1\",\"result\":\"{\\\"order\\\":7,\\\"status\\\":\\\"wysłane\\\",\\\"url\\\":\\\"https://shop.test/orders/7\\\"}\"}],\"reasoning\":\"\",\"replay_blocks\":[],\"provider_tool_calls\":[]},{\"content\":\"Zamówienie 7 zostało wysłane.\",\"tool_calls\":[],\"reasoning\":\"\",\"replay_blocks\":[],\"provider_tool_calls\":[]}]",
+                    "usage": "{\"input_tokens\":45,\"output_tokens\":20,\"cache_read_input_tokens\":5,\"cache_write_input_tokens\":null,\"reasoning_tokens\":null}",
+                    "meta": "{\"provider\":\"anthropic\",\"model\":\"claude-sonnet-5-5\",\"citations\":[]}",
+                    "status": "completed",
+                    "created_at": "2026-12-22 18:01:31",
+                    "updated_at": "2026-12-22 18:01:31"
+                },
+                {
+                    "id": "01a29eea-677b-7f2b-b63f-42ebbf04888e",
+                    "conversation_id": "01a29eea-6771-7a8f-8d37-ef7d99c95c80",
+                    "participant_type": "App\\Models\\User",
+                    "participant_id": 1,
+                    "agent": "Oxidize\\Fixtures\\OrderAssistant",
+                    "role": "user",
+                    "content": "And the last one?",
+                    "attachments": "[]",
+                    "steps": "[]",
+                    "usage": "[]",
+                    "meta": "[]",
+                    "status": "completed",
+                    "created_at": "2026-12-22 18:01:31",
+                    "updated_at": "2026-12-22 18:01:31"
+                },
+                {
+                    "id": "01a29eea-677c-705e-9c53-3c14b78dae5f",
+                    "conversation_id": "01a29eea-6771-7a8f-8d37-ef7d99c95c80",
+                    "participant_type": "App\\Models\\User",
+                    "participant_id": 1,
+                    "agent": "Oxidize\\Fixtures\\OrderAssistant",
+                    "role": "assistant",
+                    "content": "Shipped as well.",
+                    "attachments": "[]",
+                    "steps": "[{\"content\":\"\",\"tool_calls\":[{\"id\":\"toolu_2\",\"name\":\"LookUpOrder\",\"arguments\":[],\"result_id\":\"toolu_2\",\"result\":\"{\\\"order\\\":7,\\\"status\\\":\\\"wysłane\\\",\\\"url\\\":\\\"https://shop.test/orders/7\\\"}\"},{\"id\":\"toolu_3\",\"name\":\"LookUpOrder\",\"arguments\":{\"order\":8},\"result_id\":\"toolu_3\",\"result\":\"{\\\"order\\\":8,\\\"status\\\":\\\"wysłane\\\",\\\"url\\\":\\\"https://shop.test/orders/7\\\"}\"}],\"reasoning\":\"\",\"replay_blocks\":[],\"provider_tool_calls\":[]},{\"content\":\"Shipped as well.\",\"tool_calls\":[],\"reasoning\":\"\",\"replay_blocks\":[],\"provider_tool_calls\":[]}]",
+                    "usage": "{\"input_tokens\":40,\"output_tokens\":20,\"cache_read_input_tokens\":null,\"cache_write_input_tokens\":null,\"reasoning_tokens\":null}",
+                    "meta": "{\"provider\":\"anthropic\",\"model\":\"claude-sonnet-5-5\",\"citations\":[]}",
+                    "status": "completed",
+                    "created_at": "2026-12-22 18:01:31",
+                    "updated_at": "2026-12-22 18:01:31"
+                }
+            ],
+            "messages": [
+                {
+                    "role": "user",
+                    "content": "Gdzie jest moje zamówienie nr 7? \"pilne\" / proszę"
+                },
+                {
+                    "role": "assistant",
+                    "content": "Sprawdzam.",
+                    "tool_calls": [
+                        {
+                            "id": "toolu_1",
+                            "name": "LookUpOrder",
+                            "arguments": {
+                                "order": 7
+                            },
+                            "result_id": "toolu_1",
+                            "reasoning_id": null,
+                            "reasoning_summary": null,
+                            "reasoning_encrypted_content": null,
+                            "thought_signature": null
+                        }
+                    ]
+                },
+                {
+                    "role": "tool",
+                    "results": [
+                        {
+                            "id": "toolu_1",
+                            "name": "LookUpOrder",
+                            "arguments": {
+                                "order": 7
+                            },
+                            "result": "{\"order\":7,\"status\":\"wysłane\",\"url\":\"https://shop.test/orders/7\"}",
+                            "result_id": "toolu_1",
+                            "text": "{\"order\":7,\"status\":\"wysłane\",\"url\":\"https://shop.test/orders/7\"}"
+                        }
+                    ]
+                },
+                {
+                    "role": "assistant",
+                    "content": "Zamówienie 7 zostało wysłane.",
+                    "tool_calls": []
+                },
+                {
+                    "role": "user",
+                    "content": "And the last one?"
+                },
+                {
+                    "role": "assistant",
+                    "content": "",
+                    "tool_calls": [
+                        {
+                            "id": "toolu_2",
+                            "name": "LookUpOrder",
+                            "arguments": [],
+                            "result_id": "toolu_2",
+                            "reasoning_id": null,
+                            "reasoning_summary": null,
+                            "reasoning_encrypted_content": null,
+                            "thought_signature": null
+                        },
+                        {
+                            "id": "toolu_3",
+                            "name": "LookUpOrder",
+                            "arguments": {
+                                "order": 8
+                            },
+                            "result_id": "toolu_3",
+                            "reasoning_id": null,
+                            "reasoning_summary": null,
+                            "reasoning_encrypted_content": null,
+                            "thought_signature": null
+                        }
+                    ]
+                },
+                {
+                    "role": "tool",
+                    "results": [
+                        {
+                            "id": "toolu_2",
+                            "name": "LookUpOrder",
+                            "arguments": [],
+                            "result": "{\"order\":7,\"status\":\"wysłane\",\"url\":\"https://shop.test/orders/7\"}",
+                            "result_id": "toolu_2",
+                            "text": "{\"order\":7,\"status\":\"wysłane\",\"url\":\"https://shop.test/orders/7\"}"
+                        },
+                        {
+                            "id": "toolu_3",
+                            "name": "LookUpOrder",
+                            "arguments": {
+                                "order": 8
+                            },
+                            "result": "{\"order\":8,\"status\":\"wysłane\",\"url\":\"https://shop.test/orders/7\"}",
+                            "result_id": "toolu_3",
+                            "text": "{\"order\":8,\"status\":\"wysłane\",\"url\":\"https://shop.test/orders/7\"}"
+                        }
+                    ]
+                },
+                {
+                    "role": "assistant",
+                    "content": "Shipped as well.",
+                    "tool_calls": []
+                }
+            ]
+        },
+        "failed": {
+            "conversation": {
+                "id": "01a29eea-677c-7487-9c53-3c14b8baecf9",
+                "participant_type": "App\\Models\\User",
+                "participant_id": 1,
+                "title": "Where is order 9?",
+                "created_at": "2026-12-22 18:01:31",
+                "updated_at": "2026-12-22 18:01:31"
+            },
+            "rows": [
+                {
+                    "id": "01a29eea-677c-7d78-9c53-3c14b97d8773",
+                    "conversation_id": "01a29eea-677c-7487-9c53-3c14b8baecf9",
+                    "participant_type": "App\\Models\\User",
+                    "participant_id": 1,
+                    "agent": "Oxidize\\Fixtures\\OrderAssistant",
+                    "role": "user",
+                    "content": "Where is order 9?",
+                    "attachments": "[]",
+                    "steps": "[]",
+                    "usage": "[]",
+                    "meta": "[]",
+                    "status": "completed",
+                    "created_at": "2026-12-22 18:01:31",
+                    "updated_at": "2026-12-22 18:01:31"
+                },
+                {
+                    "id": "01a29eea-677c-7e87-9c53-3c14ba1caef3",
+                    "conversation_id": "01a29eea-677c-7487-9c53-3c14b8baecf9",
+                    "participant_type": "App\\Models\\User",
+                    "participant_id": 1,
+                    "agent": "Oxidize\\Fixtures\\OrderAssistant",
+                    "role": "assistant",
+                    "content": "Let me check.",
+                    "attachments": "[]",
+                    "steps": "[{\"content\":\"Let me check.\",\"tool_calls\":[{\"id\":\"toolu_4\",\"name\":\"LookUpOrder\",\"arguments\":{\"order\":9},\"result_id\":\"toolu_4\",\"result\":\"{\\\"order\\\":9,\\\"status\\\":\\\"wysłane\\\",\\\"url\\\":\\\"https://shop.test/orders/7\\\"}\"}],\"reasoning\":\"\",\"replay_blocks\":[],\"provider_tool_calls\":[]}]",
+                    "usage": "{\"input_tokens\":20,\"output_tokens\":10,\"cache_read_input_tokens\":null,\"cache_write_input_tokens\":null,\"reasoning_tokens\":null}",
+                    "meta": "{\"provider\":\"anthropic\",\"model\":\"claude-sonnet-5-5\",\"citations\":[],\"error\":\"HTTP request returned status code 400:\\n{\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"invalid_request_error\\\",\\\"message\\\":\\\"Broken.\\\"}}\\n\"}",
+                    "status": "failed",
+                    "created_at": "2026-12-22 18:01:31",
+                    "updated_at": "2026-12-22 18:01:31"
+                }
+            ],
+            "messages": [
+                {
+                    "role": "user",
+                    "content": "Where is order 9?"
+                },
+                {
+                    "role": "assistant",
+                    "content": "Let me check.",
+                    "tool_calls": [
+                        {
+                            "id": "toolu_4",
+                            "name": "LookUpOrder",
+                            "arguments": {
+                                "order": 9
+                            },
+                            "result_id": "toolu_4",
+                            "reasoning_id": null,
+                            "reasoning_summary": null,
+                            "reasoning_encrypted_content": null,
+                            "thought_signature": null
+                        }
+                    ]
+                },
+                {
+                    "role": "tool",
+                    "results": [
+                        {
+                            "id": "toolu_4",
+                            "name": "LookUpOrder",
+                            "arguments": {
+                                "order": 9
+                            },
+                            "result": "{\"order\":9,\"status\":\"wysłane\",\"url\":\"https://shop.test/orders/7\"}",
+                            "result_id": "toolu_4",
+                            "text": "{\"order\":9,\"status\":\"wysłane\",\"url\":\"https://shop.test/orders/7\"}"
+                        }
+                    ]
+                }
+            ]
+        },
+        "paused": {
+            "conversation": {
+                "id": "01a29eea-677d-72dd-ac8b-9292ad720399",
+                "participant_type": "App\\Models\\User",
+                "participant_id": 1,
+                "title": "Cancel order 7.",
+                "created_at": "2026-12-22 18:01:31",
+                "updated_at": "2026-12-22 18:01:31"
+            },
+            "rows": [
+                {
+                    "id": "01a29eea-677d-76d4-ac8b-9292ae48293e",
+                    "conversation_id": "01a29eea-677d-72dd-ac8b-9292ad720399",
+                    "participant_type": "App\\Models\\User",
+                    "participant_id": 1,
+                    "agent": "Oxidize\\Fixtures\\OrderAssistant",
+                    "role": "user",
+                    "content": "Cancel order 7.",
+                    "attachments": "[]",
+                    "steps": "[]",
+                    "usage": "[]",
+                    "meta": "[]",
+                    "status": "completed",
+                    "created_at": "2026-12-22 18:01:31",
+                    "updated_at": "2026-12-22 18:01:31"
+                },
+                {
+                    "id": "01a29eea-677d-77d2-ac8b-9292aecaae45",
+                    "conversation_id": "01a29eea-677d-72dd-ac8b-9292ad720399",
+                    "participant_type": "App\\Models\\User",
+                    "participant_id": 1,
+                    "agent": "Oxidize\\Fixtures\\OrderAssistant",
+                    "role": "assistant",
+                    "content": "One moment.",
+                    "attachments": "[]",
+                    "steps": "[{\"content\":\"One moment.\",\"tool_calls\":[{\"id\":\"toolu_5\",\"name\":\"LookUpOrder\",\"arguments\":{\"order\":7},\"result_id\":\"toolu_5\",\"result\":\"{\\\"order\\\":7,\\\"status\\\":\\\"wysłane\\\",\\\"url\\\":\\\"https://shop.test/orders/7\\\"}\"},{\"id\":\"toolu_6\",\"name\":\"CancelOrder\",\"arguments\":{\"order\":7},\"result_id\":\"toolu_6\",\"approval_reason\":\"Cancelling is final.\"}],\"reasoning\":\"\",\"replay_blocks\":[{\"type\":\"text\",\"text\":\"One moment.\"},{\"type\":\"tool_use\",\"id\":\"toolu_5\",\"name\":\"LookUpOrder\",\"input\":{\"order\":7}},{\"type\":\"tool_use\",\"id\":\"toolu_6\",\"name\":\"CancelOrder\",\"input\":{\"order\":7}}],\"provider_tool_calls\":[]}]",
+                    "usage": "{\"input_tokens\":20,\"output_tokens\":10,\"cache_read_input_tokens\":null,\"cache_write_input_tokens\":null,\"reasoning_tokens\":null}",
+                    "meta": "{\"provider\":\"anthropic\",\"model\":\"claude-sonnet-5-5\",\"citations\":[]}",
+                    "status": "paused",
+                    "created_at": "2026-12-22 18:01:31",
+                    "updated_at": "2026-12-22 18:01:31"
+                }
+            ],
+            "messages": [
+                {
+                    "role": "user",
+                    "content": "Cancel order 7."
+                },
+                {
+                    "role": "assistant",
+                    "content": "One moment.",
+                    "tool_calls": [
+                        {
+                            "id": "toolu_5",
+                            "name": "LookUpOrder",
+                            "arguments": {
+                                "order": 7
+                            },
+                            "result_id": "toolu_5",
+                            "reasoning_id": null,
+                            "reasoning_summary": null,
+                            "reasoning_encrypted_content": null,
+                            "thought_signature": null
+                        },
+                        {
+                            "id": "toolu_6",
+                            "name": "CancelOrder",
+                            "arguments": {
+                                "order": 7
+                            },
+                            "result_id": "toolu_6",
+                            "reasoning_id": null,
+                            "reasoning_summary": null,
+                            "reasoning_encrypted_content": null,
+                            "thought_signature": null
+                        }
+                    ]
+                },
+                {
+                    "role": "tool",
+                    "results": [
+                        {
+                            "id": "toolu_5",
+                            "name": "LookUpOrder",
+                            "arguments": {
+                                "order": 7
+                            },
+                            "result": "{\"order\":7,\"status\":\"wysłane\",\"url\":\"https://shop.test/orders/7\"}",
+                            "result_id": "toolu_5",
+                            "text": "{\"order\":7,\"status\":\"wysłane\",\"url\":\"https://shop.test/orders/7\"}"
+                        }
+                    ]
+                }
+            ]
+        },
+        "attachments": {
+            "conversation": {
+                "id": "01a29eea-677d-7bca-ac8b-9292af7d4223",
+                "participant_type": "App\\Models\\User",
+                "participant_id": 1,
+                "title": "Attachments",
+                "created_at": "2026-12-22 18:01:31",
+                "updated_at": "2026-12-22 18:01:31"
+            },
+            "rows": [
+                {
+                    "id": "01a29eea-677e-7624-bc58-c154ad4a27fd",
+                    "conversation_id": "01a29eea-677d-7bca-ac8b-9292af7d4223",
+                    "participant_type": "App\\Models\\User",
+                    "participant_id": 1,
+                    "agent": "Oxidize\\Fixtures\\OrderAssistant",
+                    "role": "user",
+                    "content": "Look at these.",
+                    "attachments": "[{\"type\":\"base64-image\",\"name\":\"photo.png\",\"base64\":\"cG5n\",\"mime\":\"image/png\"},{\"type\":\"stored-image\",\"name\":\"7.jpg\",\"path\":\"orders/7.jpg\",\"disk\":\"public\"},{\"type\":\"remote-image\",\"name\":\"7.webp\",\"url\":\"https://shop.test/7.webp\",\"mime\":null},{\"type\":\"local-document\",\"name\":\"terms.pdf\",\"path\":\"/srv/shop/terms.pdf\",\"mime\":null},{\"type\":\"stored-document\",\"name\":\"invoice.pdf\",\"path\":\"invoices/7.pdf\",\"disk\":\"local\"},{\"type\":\"provider-document\",\"id\":\"file_123\",\"name\":null}]",
+                    "steps": "[]",
+                    "usage": "[]",
+                    "meta": "[]",
+                    "status": "completed",
+                    "created_at": "2026-12-22 18:01:31",
+                    "updated_at": "2026-12-22 18:01:31"
+                }
+            ],
+            "messages": [
+                {
+                    "role": "user",
+                    "content": "Look at these.",
+                    "attachments": [
+                        {
+                            "type": "base64-image",
+                            "name": "photo.png",
+                            "base64": "cG5n",
+                            "mime": "image/png"
+                        },
+                        {
+                            "type": "stored-image",
+                            "name": "7.jpg",
+                            "path": "orders/7.jpg",
+                            "disk": "public"
+                        },
+                        {
+                            "type": "remote-image",
+                            "name": "7.webp",
+                            "url": "https://shop.test/7.webp",
+                            "mime": null
+                        },
+                        {
+                            "type": "local-document",
+                            "name": "terms.pdf",
+                            "path": "/srv/shop/terms.pdf",
+                            "mime": null
+                        },
+                        {
+                            "type": "stored-document",
+                            "name": "invoice.pdf",
+                            "path": "invoices/7.pdf",
+                            "disk": "local"
+                        },
+                        {
+                            "type": "provider-document",
+                            "id": "file_123",
+                            "name": null
+                        }
+                    ]
+                }
+            ]
+        }
+    }
+}

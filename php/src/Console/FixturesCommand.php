@@ -3,6 +3,7 @@
 namespace Oxidize\Console;
 
 use Closure;
+use Composer\InstalledVersions;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Command;
@@ -26,10 +27,20 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Redis;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Laravel\Ai\Contracts\ConversationStore;
+use Laravel\Ai\Files\Document;
+use Laravel\Ai\Files\Image;
+use Laravel\Ai\Messages\AssistantMessage;
+use Laravel\Ai\Messages\Message;
+use Laravel\Ai\Messages\ToolResultMessage;
+use Laravel\Ai\Messages\UserMessage;
 use Laravel\Horizon\HorizonServiceProvider;
+use Oxidize\Fixtures\OrderAssistant;
 use Oxidize\Fixtures\OrderStatus;
 use Oxidize\Jobs\HandleRustMessage;
 use Oxidize\Fixtures\ProcessOrder;
@@ -125,6 +136,7 @@ class FixturesCommand extends Command
             $this->rateLimiterFixtures($user);
             $this->sanctumFixtures($user);
             $this->langFixtures();
+            $this->aiFixtures($user);
             $this->horizonFixtures();
         } finally {
             $connection->rollBack();
@@ -1388,7 +1400,7 @@ class FixturesCommand extends Command
                 'laravel/sanctum src/PersonalAccessToken.php (findToken, can)',
                 'laravel/sanctum src/Guard.php (__invoke, isValidBearerToken, isValidAccessToken)',
             ],
-            'sanctum_version' => \Composer\InstalledVersions::getPrettyVersion('laravel/sanctum'),
+            'sanctum_version' => InstalledVersions::getPrettyVersion('laravel/sanctum'),
             'token_prefix' => (string) config('sanctum.token_prefix', ''),
             'expiration' => config('sanctum.expiration'),
             'timezone' => config('app.timezone'),
@@ -1469,6 +1481,129 @@ class FixturesCommand extends Command
             'php' => $php,
             'rust' => $rust,
             'plurals' => $plurals,
+        ];
+    }
+
+    /**
+     * Conversations laravel/ai stores while an agent runs against Anthropic's API, answered here
+     * by Http::fake(), and the messages its store rebuilds from them for the next turn.
+     */
+    private function aiFixtures(Model $user): void
+    {
+        if (! class_exists(\Laravel\Ai\AiServiceProvider::class) || ! Schema::hasTable('agent_conversations')) {
+            $this->warn('Skipped the AI fixtures: laravel/ai is not installed or its tables are missing.');
+
+            return;
+        }
+
+        config([
+            'ai.default' => 'anthropic',
+            'ai.providers.anthropic' => ['driver' => 'anthropic', 'key' => 'test-key', 'url' => 'https://api.anthropic.com/v1'],
+            // Generating a title would be one more request to the model.
+            'ai.conversations.generate_title' => false,
+        ]);
+
+        $answer = fn (array $content, string $stop, array $usage = []) => Http::response([
+            'id' => 'msg_fixture',
+            'type' => 'message',
+            'role' => 'assistant',
+            'model' => 'claude-sonnet-5-5',
+            'content' => $content,
+            'stop_reason' => $stop,
+            'usage' => ['input_tokens' => 20, 'output_tokens' => 10, ...$usage],
+        ]);
+        $text = fn (string $text) => ['type' => 'text', 'text' => $text];
+        $call = fn (string $id, string $name, array $input) => ['type' => 'tool_use', 'id' => $id, 'name' => $name, 'input' => (object) $input];
+
+        $conversations = [
+            'completed' => [
+                ['Gdzie jest moje zamówienie nr 7? "pilne" / proszę', [
+                    $answer([$text('Sprawdzam.'), $call('toolu_1', 'LookUpOrder', ['order' => 7])], 'tool_use'),
+                    $answer([$text('Zamówienie 7 zostało wysłane.')], 'end_turn', ['cache_read_input_tokens' => 5]),
+                ]],
+                // Two calls at once, one of them without arguments, and no text next to them...
+                ['And the last one?', [
+                    $answer([$call('toolu_2', 'LookUpOrder', []), $call('toolu_3', 'LookUpOrder', ['order' => 8])], 'tool_use'),
+                    $answer([$text('Shipped as well.')], 'end_turn'),
+                ]],
+            ],
+            // The API fails after the tool ran, and again when the SDK retries...
+            'failed' => [
+                ['Where is order 9?', [
+                    $answer([$text('Let me check.'), $call('toolu_4', 'LookUpOrder', ['order' => 9])], 'tool_use'),
+                    ...array_fill(0, 5, Http::response(['type' => 'error', 'error' => ['type' => 'invalid_request_error', 'message' => 'Broken.']], 400)),
+                ]],
+            ],
+            // Waits for the approval of CancelOrder...
+            'paused' => [
+                ['Cancel order 7.', [
+                    $answer([$text('One moment.'), $call('toolu_5', 'LookUpOrder', ['order' => 7]), $call('toolu_6', 'CancelOrder', ['order' => 7])], 'tool_use'),
+                ]],
+            ],
+        ];
+
+        $store = app(ConversationStore::class);
+        $stored = [];
+        foreach ($conversations as $name => $turns) {
+            $id = null;
+            foreach ($turns as [$prompt, $responses]) {
+                Http::swap(new \Illuminate\Http\Client\Factory(app('events')));
+                Http::fake(['api.anthropic.com/*' => Http::sequence($responses)]);
+                $agent = $id === null ? (new OrderAssistant)->forUser($user) : (new OrderAssistant)->continue($id, as: $user);
+                try {
+                    $agent->prompt($prompt);
+                } catch (Throwable $exception) {
+                    if ($name !== 'failed') {
+                        throw $exception;
+                    }
+                }
+                $id ??= $store->latestConversationId($user->getMorphClass(), $user->getKey(), OrderAssistant::class);
+            }
+            $stored[$name] = $this->storedConversation($id);
+        }
+
+        // Attachments of every kind the Rust SDK can represent, and one it can't...
+        $id = $store->storeConversation($user->getMorphClass(), $user->getKey(), 'Attachments');
+        $store->storeUserMessage($id, $user->getMorphClass(), $user->getKey(), OrderAssistant::class, new UserMessage('Look at these.', [
+            Image::fromBase64(base64_encode('png'), 'image/png')->as('photo.png'),
+            Image::fromStorage('orders/7.jpg', 'public'),
+            Image::fromUrl('https://shop.test/7.webp'),
+            Document::fromPath('/srv/shop/terms.pdf'),
+            Document::fromStorage('invoices/7.pdf', 'local')->as('invoice.pdf'),
+            Document::fromId('file_123'),
+        ]));
+        $stored['attachments'] = $this->storedConversation($id);
+
+        $this->fixtures['ai/conversations.json'] = [
+            'sources' => [
+                'laravel/ai src/Storage/DatabaseConversationStore.php (storeUserMessage, storeAssistantMessage, stepsFor, toolCallsFor, getLatestConversationMessages, assistantTurnFrom)',
+                'laravel/ai src/Middleware/RememberConversation.php (openTurn, rememberFailedTurn)',
+                'laravel/ai src/Files/File.php (fromArray)',
+            ],
+            'ai_version' => InstalledVersions::getPrettyVersion('laravel/ai'),
+            'timezone' => config('app.timezone'),
+            'agent' => OrderAssistant::class,
+            'participant_type' => $user->getMorphClass(),
+            'participant_id' => $user->getKey(),
+            'conversations' => $stored,
+        ];
+    }
+
+    /** A conversation's rows, and its messages as the next turn sends them to the model. */
+    private function storedConversation(string $id): array
+    {
+        return [
+            'conversation' => (array) DB::table('agent_conversations')->where('id', $id)->first(),
+            'rows' => DB::table('agent_conversation_messages')->where('conversation_id', $id)->orderBy('id')->get()
+                ->map(fn (object $row) => (array) $row)->all(),
+            'messages' => app(ConversationStore::class)->getLatestConversationMessages($id, 100)
+                ->map(fn (Message $message) => match (true) {
+                    $message instanceof ToolResultMessage => ['role' => 'tool', 'results' => $message->toolResults
+                        ->map(fn ($result) => [...$result->toArray(), 'text' => $result->text()])->all()],
+                    $message instanceof AssistantMessage => ['role' => 'assistant', 'content' => $message->content, 'tool_calls' => $message->toolCalls->toArray()],
+                    $message instanceof UserMessage => ['role' => 'user', 'content' => $message->content, 'attachments' => $message->attachments->toArray()],
+                    default => ['role' => $message->role->value, 'content' => $message->content],
+                })->all(),
         ];
     }
 

@@ -8,6 +8,7 @@
     "require": {
         "php": "^8.3",
         "jakub-lipinski/oxidize-for-laravel": "@dev",
+        "laravel/ai": "^1.7",
         "laravel/framework": "^13.17",
         "laravel/sanctum": "^4.5",
         "laravel/tinker": "^3.0"

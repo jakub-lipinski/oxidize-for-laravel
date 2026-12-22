@@ -41,6 +41,9 @@ pub struct Manifest {
     #[serde(default)]
     pub sanctum: Option<Sanctum>,
     pub queue: Queue,
+    /// Where `laravel/ai` stores conversations, when the PHP app has it.
+    #[serde(default)]
+    pub ai: Option<Ai>,
     /// `sha256:` and the hash of the rest, which `oxidize:doctor` compares with a fresh build.
     pub hash: String,
     /// Where the manifest was read from.
@@ -240,6 +243,19 @@ pub struct Sanctum {
     /// `App\Models\User`.
     #[serde(default)]
     pub tokenable_type: Option<String>,
+}
+
+/// `config('ai.conversations')` when laravel/ai is installed.
+#[derive(Debug, Clone, Deserialize)]
+#[non_exhaustive]
+pub struct Ai {
+    #[serde(default)]
+    pub connection: Option<String>,
+    pub conversations_table: String,
+    pub messages_table: String,
+    /// The morph class of the default guard's users, in `participant_type`.
+    #[serde(default)]
+    pub participant_type: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
