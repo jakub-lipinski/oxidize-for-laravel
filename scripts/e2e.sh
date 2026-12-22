@@ -11,7 +11,11 @@
 #   3. PHP changes the password: PhpAuth turns the user away.
 #   4. PHP logs a user in and out: PhpAuth turns them away.
 #
-# Needs php (with pdo_sqlite and redis), composer, curl and cargo. Redis: uses the server at
+# Then the queue bridge, existing PHP jobs, Horizon, the cache with its locks and rate limits, and
+# a laravel/ai conversation that both apps answer in.
+#
+# Needs php (with pdo_sqlite and redis), composer, curl, cargo and node (for the demo's stand-in
+# language model). Redis: uses the server at
 # E2E_REDIS_HOST:E2E_REDIS_PORT (default 127.0.0.1:6379) when one answers, otherwise starts the
 # `redis` service from examples/docker-compose.yml and stops it afterwards.
 #
@@ -31,10 +35,12 @@ redis_port=${E2E_REDIS_PORT:-6379}
 php_port=${E2E_PHP_PORT:-8091}
 work=$(mktemp -d)
 server_pid=""
+model_pid=""
 started_redis=false
 
 cleanup() {
     [ -z "$server_pid" ] || kill "$server_pid" 2>/dev/null || true
+    [ -z "$model_pid" ] || { kill "$model_pid"; wait "$model_pid"; } 2>/dev/null || true
     if $started_redis; then docker compose -f "$compose" stop redis >/dev/null 2>&1 || true; fi
     rm -rf "$work"
 }
@@ -71,7 +77,7 @@ else
     doctor_url="${database_url}?mode=ro"
     database_env=(DB_CONNECTION=sqlite "DB_DATABASE=$database")
 fi
-features=database-sqlite,database-mysql
+features=ai,database-sqlite,database-mysql
 php_env=(
     APP_ENV=local APP_DEBUG=true OXIDIZE_E2E_ROUTES=true "APP_NAME=$app_name" "APP_KEY=$app_key"
     "${database_env[@]}"
@@ -415,5 +421,48 @@ for store in "${transports[@]}"; do
         $lock->release();
         echo "PHP read Rust'"'"'s value, counted its hits and respected its lock\n";')
 done
+
+# One laravel/ai conversation, answered in turns by both apps. The stand-in model answers from the
+# search results in the history it's sent, so a right answer needs the other app's turn in it.
+log "a conversation: PHP → Rust → PHP"
+model_port=${E2E_MODEL_PORT:-8092}
+PORT=$model_port FIRST_TOKEN_MS=0 TOKEN_DELAY_MS=0 node "$root/examples/fake-llm/server.mjs" >"$work/model.log" &
+model_pid=$!
+for _ in $(seq 1 50); do curl -s -o /dev/null "http://127.0.0.1:$model_port/health" && break; sleep 0.1; done
+ask_php() {
+    (cd "$shop" && env "${php_env[@]}" "OPENAI_COMPATIBLE_URL=http://127.0.0.1:$model_port/v1" php artisan tinker --execute '
+        use App\Models\User;
+        use Illuminate\Support\Facades\DB;
+        $user = User::firstWhere("email", "assistant@example.com") ?? User::forceCreate(["name" => "Assistant", "email" => "assistant@example.com", "password" => bcrypt("password")]);
+        DB::table("categories")->insertOrIgnore(["id" => 1, "name" => "Fasteners"]);
+        foreach ([["Bolt 0001", 1137], ["Bolt 0002", 1100], ["Bolt 0003", 1300]] as [$name, $cents]) {
+            DB::table("products")->insertOrIgnore(["category_id" => 1, "sku" => strtoupper(str_replace(" ", "-", $name)), "name" => $name, "net_cents" => $cents]);
+        }
+        $answer = (new App\Ai\Agents\ShopAssistant($user))->continueLastConversation($user)->stream("'"$1"'");
+        foreach ($answer as $event);
+        echo json_encode([
+            "user" => $user->id,
+            "answer" => $answer->text,
+            "roles" => DB::table("agent_conversation_messages")->where("participant_id", $user->id)->orderBy("id")->pluck("role"),
+            "conversations" => DB::table("agent_conversations")->where("participant_id", $user->id)->count(),
+        ]);')
+}
+ask_php "Do you have bolts?" >"$work/conversation-php.json"
+php_assert "$work/conversation-php.json" 'str_contains($json["answer"], "Bolt 0001 costs €11.37 net")' "PHP searched for bolts and answered"
+(cd "$root" && env \
+    E2E_MODE=conversation \
+    E2E_USER_ID="$(php -r 'echo json_decode(file_get_contents($argv[1]), true)["user"];' "$work/conversation-php.json")" \
+    OXIDIZE_AI_WRITES=true \
+    AI_PROVIDER=ollama \
+    OLLAMA_URL="http://127.0.0.1:$model_port/v1" \
+    OLLAMA_MODEL=demo \
+    OXIDIZE_SESSION_DRIVER=cookie \
+    OXIDIZE_APP_KEY="$app_key" \
+    OXIDIZE_APP_NAME="$app_name" \
+    DATABASE_URL="$database_url" \
+    cargo test -p oxidize-laravel --features "$features" --test e2e --quiet -- --ignored --nocapture)
+ask_php "What would 200 of them cost?" >"$work/conversation-back.json"
+php_assert "$work/conversation-back.json" 'str_contains($json["answer"], "200 pieces of Glove 0001, the cheapest of them, cost €500.00 net")' "PHP answered from the search Rust ran"
+php_assert "$work/conversation-back.json" '$json["conversations"] === 1 && $json["roles"] === array_merge(...array_fill(0, 4, ["user", "assistant"]))' "one conversation holds all four turns, in order"
 
 log "All drivers passed: ${drivers[*]}"

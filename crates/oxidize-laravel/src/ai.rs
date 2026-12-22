@@ -14,7 +14,7 @@
 //! pub async fn reply(
 //!     Authenticated(user): Authenticated<User>,
 //!     Params(id): Params<String>,
-//!     conversations: Resolve<PhpConversations>,
+//!     conversations: Inject<PhpConversations>,
 //!     input: Reply,
 //! ) -> laravel::Result<ai::Stream> {
 //!     // A 404 when the conversation doesn't exist or belongs to someone else.
@@ -126,7 +126,7 @@ impl PhpConversationsConfig {
 }
 
 /// The conversations PHP's `laravel/ai` stores. Registered by
-/// [`OxidizeServiceProvider`](crate::OxidizeServiceProvider); take it as `Resolve<PhpConversations>`.
+/// [`OxidizeServiceProvider`](crate::OxidizeServiceProvider); take it as `Inject<PhpConversations>`.
 #[derive(Debug, Clone)]
 pub struct PhpConversations {
     config: Arc<PhpConversationsConfig>,

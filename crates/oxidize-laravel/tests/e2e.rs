@@ -16,6 +16,8 @@
 //! - `to-php`: Rust queues messages for PHP's `HandleRustMessage`.
 //! - `php-jobs`: Rust queues the shop's own `App\Jobs\ConfirmOrder` and `App\Events\OrderShipped`
 //!   through the builders `php artisan oxidize:jobs` generated in `tests/e2e_jobs/`.
+//! - `conversation`: PHP's assistant searched for bolts. Rust goes on with that conversation,
+//!   answering from PHP's search, then searches for gloves for PHP to go on from.
 //!
 //! Run it through the script, not on its own.
 
@@ -175,6 +177,10 @@ async fn follows_the_php_app(app: Application) {
     if mode == "shared-state" {
         return shared_state(&app).await;
     }
+    #[cfg(feature = "ai")]
+    if mode == "conversation" {
+        return conversation::continues().await;
+    }
 
     let cookies = jar_cookies(&std::fs::read_to_string(required("E2E_COOKIE_JAR")).unwrap());
     let expected: Value =
@@ -206,6 +212,79 @@ async fn php_jobs() {
         .unwrap();
 
     println!("Rust queued ConfirmOrder and OrderShipped for the PHP worker");
+}
+
+/// PHP's `App\Ai\Agents\ShopAssistant`, continued by a Rust agent on the same model server.
+#[cfg(feature = "ai")]
+mod conversation {
+    use laravel::ai::{self, Agent, Message};
+    use oxidize_laravel::PhpConversations;
+    use serde_json::{Value, json};
+
+    const PHP_CLASS: &str = "App\\Ai\\Agents\\ShopAssistant";
+
+    #[ai::agent(
+        instructions = "You help customers of a workshop supplies shop.",
+        tools = [search_products]
+    )]
+    struct ShopAssistant;
+
+    /// Search the catalog by the start of a product name.
+    #[ai::tool]
+    async fn search_products(query: String) -> Value {
+        json!({ "products": [
+            { "name": format!("{query} 0002"), "category": "Safety equipment", "price": "3.10" },
+            { "name": format!("{query} 0001"), "category": "Safety equipment", "price": "2.50" },
+        ] })
+    }
+
+    pub async fn continues() {
+        let user: i64 = super::required("E2E_USER_ID").parse().unwrap();
+        let conversations = laravel::resolve::<PhpConversations>().await.unwrap();
+        let conversation = conversations
+            .latest(user, PHP_CLASS)
+            .await
+            .unwrap()
+            .expect("PHP started a conversation");
+
+        let questions = [
+            (
+                "Which one is the cheapest?",
+                "Bolt 0002 is the cheapest at €11.00 net",
+            ),
+            ("Do you have gloves?", "Glove 0002 costs €3.10 net"),
+        ];
+        for (question, expected) in questions {
+            let mut messages = conversation.messages().await.unwrap();
+            let prompt = Message::user(question);
+            messages.push(prompt.clone());
+
+            let response = ShopAssistant
+                .with_messages(messages)
+                .stream()
+                .finish()
+                .await
+                .unwrap();
+            assert!(
+                response.text.contains(expected),
+                "Rust answered {question:?} with {:?}",
+                response.text
+            );
+            conversation
+                .record(PHP_CLASS, &prompt, &response)
+                .await
+                .unwrap();
+            println!("Rust answered {question:?} in PHP's conversation");
+        }
+
+        assert!(
+            conversations
+                .find(conversation.id(), user + 1)
+                .await
+                .is_err(),
+            "another user opened the conversation"
+        );
+    }
 }
 
 /// The PHP cache, a rate limit and a Sanctum token, shared with the PHP app.
