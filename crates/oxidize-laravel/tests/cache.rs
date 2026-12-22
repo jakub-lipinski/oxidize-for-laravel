@@ -516,6 +516,22 @@ mod database {
         body.assert_status(429);
         assert_eq!(body.json(), json!({ "message": "Too Many Attempts." }));
 
+        // PHP counts every IPv6 address by itself, unlike Laravel Rust's own limits, which count
+        // a /64 network together, so the shared counter must too...
+        let neighbours = [
+            [0x2001, 0xdb8, 0, 0, 0, 0, 0, 1],
+            [0x2001, 0xdb8, 0, 0, 0, 0, 0, 2],
+        ];
+        for address in neighbours {
+            for _ in 0..3 {
+                app.get("/search").with_ip(address).await.assert_ok();
+            }
+            app.get("/search").with_ip(address).await.assert_status(429);
+        }
+        // sha1('|2001:db8::1')...
+        let key = "e02c7843163a2427ebf02efddba20e9109d28927";
+        assert_eq!(stored(key).await.unwrap().0, "i:3;");
+
         // A window whose timer expired starts over, as RateLimiter::tooManyAttempts() resets it...
         db::table("cache")
             .filter(col("key").like("%:timer"))
