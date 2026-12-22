@@ -2,6 +2,31 @@
 
 The Composer package `jakub-lipinski/oxidize-for-laravel` and the crate `oxidize-laravel` are released together with the same version number.
 
+## 0.7.0 (2026-12-22)
+
+Oxidize now runs on Laravel Rust 0.5, which brings an AI SDK and translations. A chat that started with `laravel/ai` in PHP can go on in Rust and back again, in one history. Rust apps on Laravel Rust 0.4 can stay on Oxidize 0.6.
+
+### Added
+
+- `PhpConversations`, behind the new `ai` feature of the crate. It reads the conversations PHP's `laravel/ai` stores and turns them into messages for a Rust agent, tool calls and results included. With `OXIDIZE_AI_WRITES=true`, `record` stores Rust's turns the way PHP does, so PHP's agent continues from them. `find` answers 404 for another user's conversation. The formats are checked against rows that `laravel/ai` 1.7 wrote.
+- `php artisan oxidize:lang` copies the PHP app's translations into `rust/lang/{locale}.json`: JSON files, group files such as `lang/pl/messages.php`, Laravel's validation messages, and `trans_choice()` lines as Laravel Rust's plural forms. `--check` fails in CI when they are stale.
+- `php artisan oxidize:doctor` warns when both AI SDKs claim the `agent_conversations` tables, which they name alike but build with different columns.
+- A shop assistant in the demo. PHP or Rust answers, and you can switch in the middle of a conversation. It runs on a small stand-in for a language model, so it needs no API key.
+- `scripts/benchmark-chat.mjs` measures how many streaming chats each app keeps open. The results are in the demo guide.
+- A guide to [Laravel Cloud](docs/laravel-cloud.md): two Cloud applications from one repository, their settings, and the Cloudflare Worker that splits the paths.
+- An `oxidize-ai` skill for coding assistants, for moving a chat endpoint to Rust.
+
+### Changed
+
+- Requires `laravel-rust` 0.5. Oxidize's own API is unchanged, and `oxidize:install` works with new 0.5 apps.
+- Laravel Rust's own `Throttle` now counts a whole IPv6 `/64` network as one client. `PhpThrottle` still counts single addresses, because it shares its counters with PHP.
+
+### Fixed
+
+- Laravel Rust 0.5 runs a query again when the database connection drops, even when the server had already done the work. `to_php()`, the `oxidize:jobs` builders and `PhpCache`'s `add` and `increment` now write at most once, so a lost connection can't queue a PHP job twice or count a request twice.
+- Redis over TLS. Oxidize ignored `scheme` and hosts such as `tls://cache.example.com` from `config/database.php` unless the connection had a URL, so Rust couldn't read sessions from a Redis that accepts only TLS, as on Laravel Cloud. `oxidize:install` and `oxidize:deploy` now write `rediss://` into `rust/.env` too.
+- Requires `serde_json` 1.0.157 or later. Earlier versions overflow the stack on crafted JSON ([RUSTSEC-2026-0650](https://rustsec.org/advisories/RUSTSEC-2026-0650)), and Oxidize reads JSON from sessions, the cache and queues.
+
 ## 0.6.1 (2026-12-19)
 
 A Sanctum fix: a request with both a PHP login and a bearer token now gets one identity in Rust, the session's, as in Laravel Sanctum. Thanks to @keithgulbro, who found and fixed it in #5.
