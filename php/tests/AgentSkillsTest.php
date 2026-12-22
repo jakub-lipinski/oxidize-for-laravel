@@ -20,7 +20,7 @@ function skillFiles(): array
 }
 
 it('ships every skill with the frontmatter Boost and agentskills.io read', function () {
-    expect(skillFiles())->toHaveCount(8);
+    expect(skillFiles())->toHaveCount(9);
 
     foreach (skillFiles() as $directory => $file) {
         expect($file)->toBeFile();

@@ -44,7 +44,7 @@ php artisan oxidize:proxy traefik --php-upstream=http://php:8080 --rust-upstream
 2. Run PHP migrations. They must be compatible with the Rust binary that's still running.
 3. `php artisan oxidize:deploy`: builds the release binary, writes `rust/.env` on a server that has none (from the PHP app's key, database and Redis settings), sets `APP_ENV` and `APP_DEBUG` there to the PHP app's values, and writes `rust/deploy/supervisor.conf` plus `<name>.service` and `<name>-worker.service` for systemd. `--name` (default `APP_NAME` plus `-rust`), `--user`, `--skip-build`. It prints the one-time commands that link the files into Supervisor or systemd.
 4. Restart the Rust server and its worker (`queue:work oxidize`), such as `sudo supervisorctl restart shop-rust shop-rust-worker`. Restart them whenever the manifest changes, because Rust reads it at boot. A broken manifest stops Rust from starting instead of serving with wrong settings.
-5. Regenerate and reload the proxy config if Rust routes changed.
+5. Regenerate and reload the proxy config if Rust routes changed. If the PHP app's translations changed and Rust uses them, commit the output of `php artisan oxidize:lang` before the build (`--check` in CI).
 6. Run `php artisan oxidize:doctor --rust-url=<rust> --url=<public url>` against the environment.
 
 Keep the Composer package and the crate on the same minor version (`composer.json` and `rust/Cargo.toml`); the doctor fails on a mismatch.
@@ -58,4 +58,9 @@ Keep the Composer package and the crate on the same minor version (`composer.jso
 
 ## Laravel Cloud
 
-Laravel Cloud gives each application its own domain and doesn't document splitting one domain between two Cloud apps by path. Run each app on its own Cloud origin with an edge proxy you control in front, using the generated rules with the two origins as upstreams. Check `Host`, TLS, redirects and the cookie domain before going live.
+Each Cloud application has one runtime and its own domain: create two from the same repository (root directories `/` and `rust`), with the same database and cache attached, and split the paths with a Cloudflare Worker. The settings and the Worker are in the PHP app's `vendor/jakub-lipinski/oxidize-for-laravel/docs/laravel-cloud.md`. What breaks without them:
+
+- `rust/oxidize.json` is ignored by Git, so the build lacks it and everyone is a guest. Commit a manifest made in the Cloud environment as `rust/oxidize.production.json` and set `OXIDIZE_MANIFEST=oxidize.production.json`.
+- Cloud gives the apps different `APP_KEY`s. Set the PHP app's key in both, and the public domain as `APP_URL`.
+- Turn off `migrate --force` in the Rust application, and set `SESSION_DRIVER=cookie`, `CACHE_STORE=memory` and `QUEUE_CONNECTION=sync` there.
+- Managed queues don't run what Rust sends with `to_php()`. Add a `queue:work database` or `queue:work redis` worker.

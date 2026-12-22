@@ -14,7 +14,7 @@ php artisan oxidize:doctor --fix           # apply the safe local fixes, then re
 php artisan oxidize:doctor --rust-url=http://127.0.0.1:8000 --url=https://staging.example.com
 ```
 
-It reports the PHP app, the Rust toolchain and provider, manifest freshness, the shared database, a real session round trip (PHP writes a session, Rust reads it back), the auth bridge, the queue bridge, the proxy (whether `/_oxidize/probe` on the public URL reaches Rust) and version lockstep. `--fix` only regenerates the manifest, registers a missing provider in `rust/src/app.rs` and writes proxy configs to `rust/proxy/`. It never touches a server. Apply each printed fix, restart the Rust app when the fix says so, and run the doctor again.
+It reports the PHP app, the Rust toolchain and provider, manifest freshness, the shared database, a real session round trip (PHP writes a session, Rust reads it back), the auth bridge, the cache, the queue bridge, the AI conversation tables when PHP has `laravel/ai`, the proxy (whether `/_oxidize/probe` on the public URL reaches Rust) and version lockstep. `--fix` only regenerates the manifest, registers a missing provider in `rust/src/app.rs` and writes proxy configs to `rust/proxy/`. It never touches a server. Apply each printed fix, restart the Rust app when the fix says so, and run the doctor again.
 
 The Rust app has its own check, `laravel oxidize:doctor` in `rust/`, which compares its settings with PHP's through a signed local handshake. It needs `OXIDIZE_HANDSHAKE_SECRET` (the same 32+ characters in both apps) and the PHP app in `local` or `testing`.
 
@@ -35,6 +35,9 @@ The Rust app has its own check, `laravel oxidize:doctor` in `rust/`, which compa
 | Occasional 502 from Rust behind Caddy or Traefik, mostly after a quiet minute | The proxy keeps idle connections longer than Rust's 75 s `SERVER_IDLE_TIMEOUT` | Regenerate the config with `php artisan oxidize:proxy` (it closes them after 60 s), or keep a hand-written proxy's upstream idle timeout under 75 s |
 | Messages from Rust never run in PHP | No PHP worker on that connection and queue, or no `Oxidize::handle()` for the name | Start `php artisan queue:work`; register the handler |
 | Messages from PHP never run in Rust | No `laravel queue:work oxidize`, a driver mismatch, or no `from_php::<Job>(name)` | Start the worker; regenerate the manifest; route the name |
+| Rust can't connect to a Redis that needs TLS | Oxidize before 0.7 ignored `scheme` and `tls://` hosts | Update both packages and regenerate the manifest, or set `OXIDIZE_REDIS_URL=rediss://...` |
+| `agent_conversations` has no such column, or the Rust migration for it fails | Both AI SDKs use these table names with different columns | Leave the tables to PHP and use `PhpConversations` (see `oxidize-ai`) |
+| Rust shows English text that PHP translates | `rust/lang` is missing or older than the PHP translations, or Rust doesn't know the visitor's language | `php artisan oxidize:lang`, restart Rust; call `lang::set_locale` in a middleware |
 | Doctor: versions differ | Composer package and crate on different minor versions | `composer require jakub-lipinski/oxidize-for-laravel:^X.Y` or `cargo add oxidize-laravel@X.Y.Z` in `rust/` |
 
 ## The probe

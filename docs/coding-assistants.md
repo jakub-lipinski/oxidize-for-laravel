@@ -1,6 +1,6 @@
 # Coding assistants
 
-Oxidize ships a guideline and eight [Agent Skills](https://agentskills.io) for coding assistants such as Claude Code, Codex, Cursor and OpenCode. They tell an assistant which app owns what, which Oxidize API to use for a task, and which commands check the result, so it doesn't guess from Laravel PHP habits or invent a wire format.
+Oxidize ships a guideline and nine [Agent Skills](https://agentskills.io) for coding assistants such as Claude Code, Codex, Cursor and OpenCode. They tell an assistant which app owns what, which Oxidize API to use for a task, and which commands check the result, so it doesn't guess from Laravel PHP habits or invent a wire format.
 
 ## Skills
 
@@ -11,6 +11,7 @@ Oxidize ships a guideline and eight [Agent Skills](https://agentskills.io) for c
 | `oxidize-cache-and-rate-limits` | Reading and writing the PHP cache with `PhpCache`, and limits shared with PHP through `PhpThrottle`. |
 | `oxidize-php-sessions` | Reading the PHP session with `PhpSession`, opt-in writes and their race, and missing session values. |
 | `oxidize-queue-bridge` | `to_php()`, `Oxidize::handle()`, `Oxidize::toRust()`, `from_php()` and the `oxidize:jobs` builders for existing PHP jobs and broadcast events, with workers, retries and failures. |
+| `oxidize-ai` | Moving an AI chat from `laravel/ai` to Rust, with one conversation history through `PhpConversations`. |
 | `oxidize-shared-database` | Schema ownership, `oxidize:import`, schema changes across both apps, and writes from Rust. |
 | `oxidize-dev-and-deploy` | `oxidize:dev`, `oxidize:deploy` with Supervisor and systemd, proxy rules from `oxidize:proxy`, the deploy order and Laravel Cloud. |
 | `oxidize-troubleshooting` | `oxidize:doctor`, the signed probe, logs, and a table of symptoms with their causes. |

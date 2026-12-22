@@ -68,7 +68,7 @@ route.get("/products", products::index)
 ```
 
 - Read the PHP `RateLimiter::for()` definition and repeat its limits and `by()` key. `by_ip()`, `by_user_or_ip()` and `by("fixed")` cover the usual keys; a key computed from other request data has no equivalent.
-- Counters live in `config('cache.limiter')`, or the default store. Both apps must see the same client IP: trust the same proxies.
+- Counters live in `config('cache.limiter')`, or the default store. Both apps must see the same client IP: trust the same proxies. Each IPv6 address counts on its own, as in PHP; Laravel Rust's `Throttle` counts its whole `/64` network.
 - Don't use Laravel Rust's own `Throttle` for a limit PHP also enforces. It counts with a different algorithm in the Rust cache. PHP's `throttleWithRedis()` isn't supported either.
 - A 429 carries `Retry-After`, `X-RateLimit-*` and PHP's message, `Too Many Attempts.`.
 
