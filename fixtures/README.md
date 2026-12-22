@@ -175,3 +175,18 @@ Sources: `php/src/Manifest.php`, which reads `config()`, and `Illuminate/Session
 - Laravel 11 and 12 apps. Their skeleton config may differ, for example the session cookie name or a missing `serialization` key. Verify with fixtures from those versions before relying on the Laravel 13 defaults.
 - `SESSION_ENCRYPT=true` (`Illuminate/Session/EncryptedStore.php`).
 - Failed jobs (`failed_jobs`), delayed jobs, and encrypted jobs (`ShouldBeEncrypted`).
+
+### lang.json
+
+PHP translation files (`php`), the `lang/{locale}.json` files `oxidize:lang` makes of them (`rust`), and, for each plural line and language, what `trans_choice()` shows for counts from 0 to 130, 1,000 and 1,000,000 (`plurals`). `tests/lang.rs` loads the converted files into Laravel Rust and compares its text for every count.
+
+Sources: `Illuminate/Translation/Translator.php` (`get`, `choice`), `Illuminate/Translation/MessageSelector.php` (`choose`, `getPluralIndex`), `Illuminate/Translation/FileLoader.php` (`loadPaths`, `loadJsonPaths`).
+
+### ai/conversations.json
+
+Conversations that laravel/ai stored while its own agent ran against faked provider responses: the rows of both tables, and the messages PHP rebuilds from them for the next turn. One was completed, with tool calls, one failed after a tool had run, one waits for a tool approval, and one has every kind of attachment. The file also records the laravel/ai version. Generating it needs `laravel/ai`, which `examples/shop-php` has.
+
+- `steps` holds one entry per round trip to the model, with the tool calls and their results. A tool's result is the text the tool returned.
+- Rows are ordered by their UUIDv7, not by `created_at`.
+
+Sources: laravel/ai `src/Storage/DatabaseConversationStore.php`, `src/Middleware/RememberConversation.php`, `src/Files/File.php`.

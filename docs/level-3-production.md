@@ -56,7 +56,7 @@ PHP upstreams: `http://host:port` proxies to an HTTP server such as FrankenPHP, 
 
 ### Laravel Cloud
 
-**Verify before you rely on this.** Laravel Cloud documents a domain per application. It doesn't describe one custom domain split between two Cloud applications by path. Run each app with its own Cloud origin and put an edge proxy you control in front of both, using the generated rules with the two Cloud origins as upstreams. Check the forwarded `Host`, TLS, redirects and cookie domain before going live.
+Laravel Cloud runs each application on its own domain, so the two apps are two Cloud applications behind a Cloudflare Worker that splits the paths. [Laravel Cloud](laravel-cloud.md) has the settings and the Worker.
 
 ## Front-door mode is for development
 
@@ -130,7 +130,7 @@ It reports each area with a fix for every failure:
    ERROR  8/9 passed.
 ```
 
-The areas are the PHP app, the Rust toolchain and provider, manifest freshness, the shared database, a real session round trip (PHP writes a session, Rust reads it back), the auth bridge, the cache store and prefix, the queue bridge, the proxy (a request to `/_oxidize/probe` through the public URL must reach Rust), and the PHP and Rust versions. `--fix` applies only local fixes: it regenerates the manifest, registers a missing provider in `rust/src/app.rs`, and writes proxy configs to `rust/proxy/`. It lists what it changed and never touches a server.
+The areas are the PHP app, the Rust toolchain and provider, manifest freshness, the shared database, a real session round trip (PHP writes a session, Rust reads it back), the auth bridge, the cache store and prefix, the queue bridge, the AI conversation tables when PHP has `laravel/ai`, the proxy (a request to `/_oxidize/probe` through the public URL must reach Rust), and the PHP and Rust versions. `--fix` applies only local fixes: it regenerates the manifest, registers a missing provider in `rust/src/app.rs`, and writes proxy configs to `rust/proxy/`. It lists what it changed and never touches a server.
 
 The Rust app has a doctor too, `laravel oxidize:doctor`, which compares its configuration with the PHP app's through a signed local handshake. See the [routing guide](routing.md) for the demo shop's proxy setup.
 

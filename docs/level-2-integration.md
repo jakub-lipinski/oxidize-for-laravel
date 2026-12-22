@@ -1,10 +1,10 @@
 # Level 2: Integration
 
-Level 1 left you with a Rust app in `./rust` that reads your PHP sessions. This guide covers what Rust can use from the PHP app: its configuration, sessions, logged-in users, CSRF tokens, database tables and queues.
+Level 1 left you with a Rust app in `./rust` that reads your PHP sessions. This guide covers what Rust can use from the PHP app: its configuration, sessions, logged-in users, CSRF tokens, database tables, queues, AI conversations and translations.
 
 ## Configuration: the manifest
 
-`php artisan oxidize:manifest` writes `rust/oxidize.json` with your PHP app's resolved settings: what `config()` returns, so cached config, config files and `env()` defaults all count. It holds the app name and cipher, the session driver, cookie, table, connection, lifetime, encryption, domain and SameSite setting, the Redis connections and prefixes, the cache prefix, the default auth guard and users table, Sanctum's settings when it's installed, the queue connections, the Laravel version, and a hash of all of it.
+`php artisan oxidize:manifest` writes `rust/oxidize.json` with your PHP app's resolved settings: what `config()` returns, so cached config, config files and `env()` defaults all count. It holds the app name and cipher, the session driver, cookie, table, connection, lifetime, encryption, domain and SameSite setting, the Redis connections and prefixes, the cache prefix, the default auth guard and users table, Sanctum's settings when it's installed, where `laravel/ai` keeps its conversations, the queue connections, the Laravel version, and a hash of all of it.
 
 The manifest never holds a secret. The Rust app reads secrets from the same environment variables your PHP app uses:
 
@@ -34,6 +34,7 @@ Oxidize looks for the manifest at `OXIDIZE_MANIFEST`, then at `oxidize.json` in 
 | `OXIDIZE_SESSION_FAIL_CLOSED` | `false` | Answers 503 when the session store is unreachable, instead of treating the visitor as a guest. |
 | `OXIDIZE_LOGIN_URL` | none | Sends browsers that `Authenticate` turns away on Rust routes to the PHP login page. |
 | `OXIDIZE_AUTHENTICATE_SESSION` | `true` | Logs users out of Rust when their password changes, like PHP's `AuthenticateSession`. |
+| `OXIDIZE_AI_WRITES` | `false` | Lets Rust add its turns to `laravel/ai` conversations. |
 | `OXIDIZE_FRONT_DOOR` | none | Front-door mode: unmatched requests go to the PHP app at this URL. `oxidize:dev` sets it. |
 | `OXIDIZE_REDIS_HOST`, `_PORT`, `_URL`, `_DB`, `OXIDIZE_SESSION_FILES` | manifest | Where the Rust process reaches PHP's Redis or session files, when that differs from the PHP process, for example in containers. |
 
@@ -157,7 +158,7 @@ route
     .middleware(PhpThrottle::named("api", PhpLimit::per_minute(60).by_user_or_ip()));
 ```
 
-For a named limiter, repeat the limits your PHP `RateLimiter::for()` returns. The counters live in `cache.limiter`, or the default store, which must be `database` or `redis`. Both apps must agree on the client's IP address, so trust the same proxies in both. Laravel Rust's own `Throttle` counts differently and can't share a limit with PHP, and neither can PHP's `throttleWithRedis()`.
+For a named limiter, repeat the limits your PHP `RateLimiter::for()` returns. The counters live in `cache.limiter`, or the default store, which must be `database` or `redis`. Both apps must agree on the client's IP address, so trust the same proxies in both. `PhpThrottle` counts each IPv6 address on its own, as PHP does. Laravel Rust's own `Throttle` counts a whole `/64` network as one client since 0.5, counts with another algorithm, and can't share a limit with PHP. Neither can PHP's `throttleWithRedis()`.
 
 ## Models
 
@@ -203,5 +204,75 @@ WalletBalanceUpdated::new(42, 1500, -100, "entry_fee").dispatch().await?;
 ```
 
 The PHP worker runs them as if PHP had dispatched them, with the class's own `$tries`, `$backoff`, queue and broadcast settings. Run the command again after changing a class, and `--check` in CI catches the drift. Classes whose dispatch runs PHP code, such as unique jobs or a `tries()` method, are refused with the reason.
+
+## AI conversations
+
+A streamed answer keeps a PHP-FPM worker busy until the model's last word, often for half a minute. In Rust the same chat is a small task, so a chat endpoint is a good first route to move. [The demo shop's benchmark](../examples/README.md#open-chats) measures the difference.
+
+Laravel's AI SDKs for PHP and Rust both keep conversations in `agent_conversations` and `agent_conversation_messages`, but with different columns, so on a shared database only one of them can own the tables. Let it be PHP: leave `ai::tables!` out of the Rust app, and don't use its `RemembersConversations`. `php artisan oxidize:doctor` warns when both apps claim the tables. Turn on the `ai` feature of both crates in `rust/Cargo.toml`, and `PhpConversations` reads PHP's tables:
+
+```rust
+use laravel::ai::{self, Agent, Message};
+use oxidize_laravel::PhpConversations;
+
+pub async fn reply(
+    Authenticated(user): Authenticated<User>,
+    conversations: Inject<PhpConversations>,
+    Params(id): Params<String>,
+    Valid(input): Valid<Question>,
+) -> laravel::Result<ai::Stream> {
+    // A 404 when there is no such conversation or it's someone else's...
+    let conversation = conversations.find(&id, user.id).await?;
+    let mut messages = conversation.messages().await?;
+    let prompt = Message::user(input.message);
+    messages.push(prompt.clone());
+
+    Ok(ShopAssistant
+        .with_messages(messages)
+        .stream()
+        .vercel()
+        .on_finish(async move |response| {
+            conversation.record("App\\Ai\\Agents\\ShopAssistant", &prompt, &response).await
+        }))
+}
+```
+
+The Rust agent gets the last 100 messages with their tool calls and results, as PHP's would. `record` stores the turn in PHP's format under the PHP agent's class name, so `continueLastConversation()` and `continue($id)` go on from it. It needs `OXIDIZE_AI_WRITES=true`; without it, the Rust app only reads. `latest(user_id, class)` finds a user's last conversation with an agent, and `start(user_id, title)` begins a new one. PHP asks the model for a title, Rust uses the text you give it.
+
+- Give a tool the same name in both apps, because the model sees the calls the other app made. In PHP the name is the `name()` method, or the class's base name.
+- With `.vercel()` in Rust and `usingVercelDataProtocol()` in PHP, one frontend reads both streams. A tool's result differs: PHP sends its text, Rust sends `{ "kind": "json", "value": ... }`.
+- Tool approvals stay in the app that asked for them. Rust leaves pending calls out of the history and refuses to `record` a response that waits for one.
+- Rust stores finished turns only. A turn that failed, or whose client went away, isn't kept.
+- Attachments that PHP keeps as a provider's file ID or on S3 are left out, with a warning in the log. Files on a storage disk need a disk of the same name in the Rust app.
+
+## Translations
+
+Laravel Rust reads `lang/{locale}.json` with the English text as the key and its own plural forms. `oxidize:lang` writes those files from the PHP app's translations:
+
+```sh
+php artisan oxidize:lang            # every language in lang/
+php artisan oxidize:lang pl de
+php artisan oxidize:lang --check    # exits with 1 when a file is missing or stale, for CI
+```
+
+A line from `lang/pl.json` keeps its key. A line from a file such as `lang/pl/messages.php` gets the English line with the same key instead, so `__('messages.welcome')` in PHP is `lang::get!("Welcome back, :name!")` in Rust. Laravel's validation messages come along the same way. `trans_choice()` lines such as `:count file|:count files` become plural forms, checked against what PHP shows for each count; this part needs PHP's `intl` extension. Lines that only the Rust file has stay. The command lists what it couldn't convert, such as a line without an English counterpart. Restart the Rust app afterwards, as it reads the files at boot.
+
+When PHP keeps the visitor's language in the session, read it in a middleware:
+
+```rust
+use laravel::http::{Next, Request, Response, middleware};
+use laravel::lang;
+use oxidize_laravel::PhpSession;
+
+#[middleware]
+pub async fn php_locale(mut request: Request, next: Next) -> laravel::Result<Response> {
+    let session = PhpSession::of(&mut request).await?;
+    if let Some(locale) = session.get::<String>("locale")? {
+        lang::set_locale(locale);
+    }
+
+    Ok(next.run(request).await)
+}
+```
 
 Next: [Level 3, production](level-3-production.md).
