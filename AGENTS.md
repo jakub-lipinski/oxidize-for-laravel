@@ -345,3 +345,5 @@ The Compose demo uses MySQL. For native development, shop-rust can use `examples
   - The Laravel Cloud setup ran locally with Cloud's settings, and the Worker in workerd. Nothing ran on a real Cloud account.
   - `cargo deny check` needs a `deny.toml` for its licenses part, and the repo has none. `cargo deny check advisories bans sources` passes.
   - Not done: PHP `laravel/ai` tools called from a Rust agent, tool approvals across the apps, attachments on S3 or with a provider's file ID, and Octane or FrankenPHP in the chat benchmark.
+
+- Published v0.7.0 (2026-12-22): tag `v0.7.0`, GitHub release, `oxidize-laravel` 0.7.0 on crates.io and v0.7.0 on Packagist, both installed from the public registries. CI passed 25 of 26 jobs on the release state. GitHub found no arm64 runner for the last one (macOS, SQLite, database sessions) in four attempts, and gates 1 to 6 passed for that combination on a local arm64 Mac. The first CI run failed because the demo's generated `product.rs` had a hand-written method, so such methods go in `src/models/mod.rs`. The website shows v0.7.0, with new docs pages for AI conversations, translations and Laravel Cloud.
