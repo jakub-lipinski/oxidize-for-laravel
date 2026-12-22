@@ -35,7 +35,8 @@ serde = { version = "1", features = ["derive"] }
 # float_roundtrip: since laravel-rust 0.1.5 dropped arbitrary_precision, serde_json's default
 # float parser can be off by one ULP ("1.0e+25" became 9.999999999999999e+24). PHP's
 # json_decode() rounds correctly, and the fixtures in php-serialize.json check that we do too.
-serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+# 1.0.157: older versions overflow the stack on crafted JSON (RUSTSEC-2026-0650).
+serde_json = { version = "1.0.157", features = ["preserve_order", "float_roundtrip"] }
 sha1 = "0.11"
 sha2 = "0.11"
 subtle = "2.6"
