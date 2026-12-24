@@ -354,3 +354,5 @@ The Compose demo uses MySQL. For native development, shop-rust can use `examples
   - Gate 2 now imports every table of a fresh app and runs `cargo test` there; gate 3 uploads a file with `_method=PUT` through the front door.
   - CI for the README commit of 2026-12-24 failed only because GitHub had no arm64 runner, so the macOS gates moved to `macos.yml`.
   - Verified: Rust 148/148 in the workspace, PHP package 112/112 with Redis, clippy, fmt, gates 2 and 3 on fresh Laravel 13 + Laravel Rust 0.5.0 apps.
+
+- Published v0.7.1 (2026-12-24): tag `v0.7.1`, GitHub release, `oxidize-laravel` 0.7.1 on crates.io and v0.7.1 on Packagist, after `ci.yml` passed (15/15 jobs). Woolly, the demo app, runs on it from the public registries. The website shows v0.7.1, with uploads and Herd on HTTPS on the routing page and `u64` IDs on the model import page.
