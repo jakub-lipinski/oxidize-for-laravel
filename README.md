@@ -14,7 +14,8 @@
   <a href="https://oxidize.lipinskijakub.pl/docs">Documentation</a> ·
   <a href="https://oxidize.lipinskijakub.pl/docs/shop-demo">Try the shop</a> ·
   <a href="https://github.com/jakub-lipinski/oxidize-for-laravel/blob/main/docs/routing.md">Routing guide</a> ·
-  <a href="https://github.com/jakub-lipinski/oxidize-for-laravel/issues">Report an issue</a>
+  <a href="https://github.com/jakub-lipinski/oxidize-for-laravel/issues">Report an issue</a> ·
+  <a href="https://github.com/sponsors/jakub-lipinski">Sponsor</a>
 </p>
 
 <p align="center">
@@ -115,3 +116,7 @@ PHP owns the shared schema. Run Rust migrations on a separate database or schema
 [Routing recipes](https://github.com/jakub-lipinski/oxidize-for-laravel/blob/main/docs/routing.md) · [Security and vulnerability reporting](https://github.com/jakub-lipinski/oxidize-for-laravel/blob/main/SECURITY.md) · [Releases](https://github.com/jakub-lipinski/oxidize-for-laravel/releases)
 
 Oxidize is an independent open-source project released under the [MIT license](https://github.com/jakub-lipinski/oxidize-for-laravel/blob/main/LICENSE).
+
+## Sponsors
+
+Oxidize is free, and I build it in my spare time. If it's useful to you, you can [sponsor my work](https://github.com/sponsors/jakub-lipinski). From $25 a month, your logo goes here and on the website.
