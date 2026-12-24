@@ -29,7 +29,7 @@
 use std::sync::OnceLock;
 
 use laravel::container::Inject;
-use laravel::http::{Request, Response, StatusCode};
+use laravel::http::{Next, Request, Response, StatusCode, middleware};
 use reqwest::header::{self, HeaderMap, HeaderName, HeaderValue};
 
 /// The front door's settings, from `OXIDIZE_FRONT_DOOR` and `OXIDIZE_FRONT_DOOR_HOST`.
@@ -99,8 +99,31 @@ fn client() -> reqwest::Client {
         .clone()
 }
 
+/// The method the browser sent, kept for PHP.
+#[derive(Clone)]
+struct OriginalMethod(http::Method);
+
+/// Global middleware that remembers the browser's method. The framework's `SpoofMethods` turns a
+/// `POST` with `_method` (or `X-HTTP-Method-Override`) into `PUT`, `PATCH` or `DELETE` before
+/// routing. PHP does that itself from the same field, and parses uploads only from a `POST`.
+#[middleware]
+pub(crate) async fn remember_method(mut request: Request, next: Next) -> laravel::Result<Response> {
+    let method = OriginalMethod(request.method().clone());
+    request.extensions_mut().insert(method);
+
+    Ok(next.run(request).await)
+}
+
 /// The fallback handler that sends a request to the PHP app.
-pub async fn proxy(front_door: Inject<FrontDoor>, request: Request) -> Response {
+///
+/// It takes the `http` crate's request because the framework's [`Request`] reads the whole body
+/// before the handler runs (`laravel-rust-http/src/http/request.rs`, `from_request`), which loses
+/// an uploaded form and refuses JSON that PHP should judge.
+pub async fn proxy(
+    front_door: Inject<FrontDoor>,
+    request: http::Request<axum::body::Body>,
+) -> Response {
+    let request = Request::from_http(request);
     let is_secure = request.is_secure();
     let client_ip = request.ip();
     let path_and_query = request
@@ -110,7 +133,10 @@ pub async fn proxy(front_door: Inject<FrontDoor>, request: Request) -> Response 
         .to_owned();
 
     let mut request = request.into_http();
-    let original_method = original_method(&mut request).await;
+    let original_method = request
+        .extensions()
+        .get::<OriginalMethod>()
+        .map_or_else(|| request.method().clone(), |original| original.0.clone());
     let browser_host = request.headers().get(header::HOST).cloned();
     let upgrade = request.headers().get(header::UPGRADE).cloned();
     let client_upgrade = upgrade.is_some().then(|| hyper::upgrade::on(&mut request));
@@ -216,96 +242,6 @@ pub async fn proxy(front_door: Inject<FrontDoor>, request: Request) -> Response 
             .body(axum::body::Body::from_stream(response.bytes_stream()))
             .expect("a valid response"),
     )
-}
-
-/// The method the browser sent. The framework's global `SpoofMethods` middleware turns a `POST`
-/// with `_method` (or `X-HTTP-Method-Override`) into `PUT`, `PATCH` or `DELETE` before routing.
-/// PHP does that itself from the same field, so it gets the `POST` back.
-async fn original_method(request: &mut http::Request<axum::body::Body>) -> http::Method {
-    let method = request.method().clone();
-    if !matches!(
-        method,
-        http::Method::PUT | http::Method::PATCH | http::Method::DELETE
-    ) {
-        return method;
-    }
-
-    let spoofed = |value: Option<&str>| {
-        value.is_some_and(|value| value.eq_ignore_ascii_case(method.as_str()))
-    };
-    let header = request
-        .headers()
-        .get("x-http-method-override")
-        .and_then(|value| value.to_str().ok());
-    let query = request
-        .uri()
-        .query()
-        .and_then(|query| form_field(query.as_bytes(), "_method"));
-    if spoofed(header) || spoofed(query.as_deref()) {
-        return http::Method::POST;
-    }
-
-    // SpoofMethods reads `_method` only from a URL-encoded body it has already buffered, so
-    // reading it again here stays within the framework's body limit...
-    let urlencoded = request
-        .headers()
-        .get(header::CONTENT_TYPE)
-        .and_then(|value| value.to_str().ok())
-        .is_some_and(|value| value.starts_with("application/x-www-form-urlencoded"));
-    if !urlencoded {
-        return method;
-    }
-
-    let body = std::mem::take(request.body_mut());
-    let Ok(bytes) = axum::body::to_bytes(body, usize::MAX).await else {
-        return method;
-    };
-    let field = form_field(&bytes, "_method");
-    *request.body_mut() = axum::body::Body::from(bytes);
-
-    if spoofed(field.as_deref()) {
-        http::Method::POST
-    } else {
-        method
-    }
-}
-
-/// A field of a URL-encoded form or query string, decoded.
-fn form_field(form: &[u8], name: &str) -> Option<String> {
-    form.split(|byte| *byte == b'&').find_map(|pair| {
-        let (key, value) = match pair.iter().position(|byte| *byte == b'=') {
-            Some(index) => (&pair[..index], &pair[index + 1..]),
-            None => (pair, &[][..]),
-        };
-        (percent_decode(key) == name.as_bytes())
-            .then(|| String::from_utf8_lossy(&percent_decode(value)).into_owned())
-    })
-}
-
-fn percent_decode(value: &[u8]) -> Vec<u8> {
-    let mut decoded = Vec::with_capacity(value.len());
-    let mut index = 0;
-    while index < value.len() {
-        match value[index] {
-            b'+' => decoded.push(b' '),
-            b'%' if index + 2 < value.len() => {
-                match std::str::from_utf8(&value[index + 1..index + 3])
-                    .ok()
-                    .and_then(|hex| u8::from_str_radix(hex, 16).ok())
-                {
-                    Some(byte) => {
-                        decoded.push(byte);
-                        index += 2;
-                    }
-                    None => decoded.push(b'%'),
-                }
-            }
-            byte => decoded.push(byte),
-        }
-        index += 1;
-    }
-
-    decoded
 }
 
 fn is_hop_by_hop(name: &HeaderName) -> bool {

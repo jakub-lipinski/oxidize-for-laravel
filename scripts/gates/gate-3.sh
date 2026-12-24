@@ -58,6 +58,9 @@ post() { curl -sS -b "$jar" -c "$jar" -o "$gate_work/$2" -w '%{http_code}' --dat
 assert_json "$gate_work/form.json" '$json["runtime"] === "php" && $json["method"] === "POST" && $json["title"] === "Hello"' "a form POST reaches PHP through the front door"
 [ "$(post /gate/form spoofed.json --data-urlencode '_method=PUT' --data-urlencode 'title=Hello')" = 200 ] || fail "a spoofed PUT through the front door"
 assert_json "$gate_work/spoofed.json" '$json["method"] === "PUT"' "PHP sees the spoofed PUT"
+head -c 1500000 /dev/urandom > "$gate_work/photo.bin"
+[ "$(curl -sS -b "$jar" -c "$jar" -o "$gate_work/upload.json" -w '%{http_code}' -F _method=PUT -F "_token=$token" -F title=Hello -F "photo=@$gate_work/photo.bin" "$url/gate/upload")" = 200 ] || fail "an upload through the front door"
+assert_json "$gate_work/upload.json" '$json === ["title" => "Hello", "name" => "photo.bin", "sha1" => "'"$(php -r 'echo sha1_file($argv[1]);' "$gate_work/photo.bin")"'"]' "PHP gets an uploaded file whole"
 [ "$(curl -sS -b "$jar" -o /dev/null -w '%{http_code}' -H 'Accept: application/json' --data 'title=x' "$url/gate/form")" = 419 ] || fail "a POST without a token should get PHP's 419"
 pass "PHP's CSRF check still applies"
 

@@ -189,6 +189,73 @@ async fn forms_keep_their_method_field_and_body() {
     assert_eq!(echo["method"], "PUT");
 }
 
+/// A form as a browser sends it, with a file after its fields.
+fn upload(fields: &[(&str, &str)], file: &[u8]) -> Vec<u8> {
+    let mut body = Vec::new();
+    for (name, value) in fields {
+        body.extend_from_slice(
+            format!("--XX\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{value}\r\n")
+                .as_bytes(),
+        );
+    }
+    body.extend_from_slice(b"--XX\r\nContent-Disposition: form-data; name=\"photo\"; filename=\"a.png\"\r\nContent-Type: image/png\r\n\r\n");
+    body.extend_from_slice(file);
+    body.extend_from_slice(b"\r\n--XX--\r\n");
+    body
+}
+
+#[laravel::test]
+async fn uploads_reach_php_whole() {
+    let address = upstream().await;
+    let app = app(&format!("http://{address}"));
+
+    // Larger than the framework's 16 MB limit for uploads, which is PHP's to set here...
+    let form = upload(&[("_token", "token")], &vec![b'x'; 17 * 1024 * 1024]);
+    let response = app
+        .post("/photos")
+        .header("content-type", "multipart/form-data; boundary=XX")
+        .header("content-length", form.len().to_string())
+        .body(form.clone())
+        .await;
+    response.assert_status(201);
+    let echo: Value = response.json();
+    assert_eq!(echo["method"], "POST");
+    assert_eq!(echo["headers"]["content-length"], form.len().to_string());
+    assert!(
+        echo["body"].as_str().unwrap().as_bytes() == form,
+        "the form changed on the way"
+    );
+
+    // ...and a form with `_method` stays a POST: PHP reads uploads only from those.
+    let form = upload(&[("_method", "PUT"), ("_token", "token")], b"pixels");
+    let response = app
+        .post("/photos/1")
+        .header("content-type", "multipart/form-data; boundary=XX")
+        .header("content-length", form.len().to_string())
+        .body(form.clone())
+        .await;
+    response.assert_status(201);
+    let echo: Value = response.json();
+    assert_eq!(echo["method"], "POST");
+    assert_eq!(echo["body"].as_str().unwrap().as_bytes(), form);
+}
+
+#[laravel::test]
+async fn php_judges_the_body_not_rust() {
+    let address = upstream().await;
+    let app = app(&format!("http://{address}"));
+
+    let response = app
+        .post("/webhooks")
+        .header("content-type", "application/json")
+        .header("content-length", "9")
+        .body("{\"broken\"")
+        .await;
+    response.assert_status(201);
+    let echo: Value = response.json();
+    assert_eq!(echo["body"], "{\"broken\"");
+}
+
 // Since laravel-rust 0.3 a fallback handles only GET and HEAD, so every other method needs a
 // route of its own...
 #[laravel::test]

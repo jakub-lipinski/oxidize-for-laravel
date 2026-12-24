@@ -108,6 +108,7 @@ impl ServiceProvider for OxidizeServiceProvider {
                 unlimited(route.any("/{*path}", front_door::proxy));
                 unlimited(route.fallback(front_door::proxy));
             });
+            app.middleware().prepend(front_door::remember_method);
         }
 
         // Runs before the web group's EncryptCookies, which drops cookies it can't decrypt...

@@ -59,3 +59,9 @@ Route::match(['post', 'put'], '/gate/form', fn (Illuminate\Http\Request $request
     'method' => $request->method(),
     'title' => $request->input('title'),
 ]);
+
+Route::put('/gate/upload', fn (Illuminate\Http\Request $request) => [
+    'title' => $request->input('title'),
+    'name' => $request->file('photo')?->getClientOriginalName(),
+    'sha1' => sha1_file($request->file('photo')?->getRealPath() ?? ''),
+]);
