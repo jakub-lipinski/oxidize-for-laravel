@@ -1,0 +1,23 @@
+name: macOS
+
+# The gates on macOS. They have a workflow of their own because GitHub is often short of arm64
+# runners and fails a job that none picks up within 15 minutes, which says nothing about the code.
+on:
+    push:
+        branches: [main]
+        paths-ignore: ['README.md', 'CHANGELOG.md', 'SECURITY.md', 'AGENTS.md', 'docs/**', '.github/FUNDING.yml']
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+jobs:
+    gates:
+        name: Gates
+        uses: ./.github/workflows/gates.yml
+        with:
+            combinations: >-
+                [
+                    { "os": "macos-latest", "db": "sqlite", "session": "database" },
+                    { "os": "macos-latest", "db": "sqlite", "session": "redis" }
+                ]
