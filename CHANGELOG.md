@@ -2,6 +2,19 @@
 
 The Composer package `jakub-lipinski/oxidize-for-laravel` and the crate `oxidize-laravel` are released together with the same version number.
 
+## 0.7.1 (2026-12-24)
+
+Fixes for `oxidize:dev`, `oxidize:import` and `oxidize:install`, all found while building a demo app with Oxidize. The largest one: file uploads now reach PHP when Rust is the front door.
+
+### Fixed
+
+- File uploads through the front door (`oxidize:dev`). A form with a file reached PHP without its body, so PHP reported a missing file or Rust answered 502. The front door now streams every body to PHP as the browser sent it, up to any size PHP allows. A form with a file and `_method=PUT` arrives as the `POST` it was, because PHP reads uploads only from those. JSON that Rust can't parse reaches PHP too, instead of a 400 from Rust. Proxies in production were never affected.
+- `oxidize:dev` with a Herd site on HTTPS. PHP built links and asset URLs with `https://127.0.0.1:8000`, so the page opened without its styles and scripts. In the `local` environment, the PHP package now takes the scheme from the front door, on requests from this machine only.
+- `oxidize:import` on SQLite and PostgreSQL gave IDs the type `i64`, while the `User` of a new Laravel Rust app has a `u64` ID, so a model with a `user_id` didn't compile. Primary keys and the foreign keys that point to them are now `u64`, as they already were on MySQL. After upgrading, `--check` reports models imported earlier on those databases. Import them again with `--force`, or keep them as they are.
+- `oxidize:import` generated models that didn't compile for tables with a number in `created_at`, such as Laravel's `jobs`. Laravel Rust fills a field with that name with a timestamp, so the field is now `created_at_field`.
+- `oxidize:import` wrote nothing when a single file differed. It now writes the missing models and reports the ones that differ. With `--all`, a model you wrote yourself, such as the new app's `User`, stays as it is and doesn't count as a difference.
+- `oxidize:install` left two tests of the Laravel Rust starter app behind, for routes that PHP serves, so `cargo test` failed in a new app. It now removes them with the routes.
+
 ## 0.7.0 (2026-12-22)
 
 Oxidize now runs on Laravel Rust 0.5, which brings an AI SDK and translations. A chat that started with `laravel/ai` in PHP can go on in Rust and back again, in one history. Rust apps on Laravel Rust 0.4 can stay on Oxidize 0.6.

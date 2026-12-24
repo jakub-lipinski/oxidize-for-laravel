@@ -79,7 +79,7 @@ php artisan boost:install
 Docker Compose runs the PHP and Rust apps with MySQL, Redis, Mailpit, and Caddy.
 
 ```sh
-git clone --branch v0.7.0 --depth 1 https://github.com/jakub-lipinski/oxidize-for-laravel.git
+git clone --branch v0.7.1 --depth 1 https://github.com/jakub-lipinski/oxidize-for-laravel.git
 cd oxidize-for-laravel/examples
 docker compose up
 ```
@@ -104,11 +104,11 @@ composer install
 composer test
 ```
 
-The workspace passed **146 Rust tests**. The PHP package passed **108 tests per combination** across PHP 8.3 and 8.4 with Laravel 11, 12, and 13. Service-backed tests cover shared sessions, both queue directions with Horizon, existing PHP jobs and broadcasts queued from Rust, and a cache entry, lock, rate limit and Sanctum token shared by both apps, and CI checks the generated demo models against MySQL. Six gate scripts in `scripts/gates/` test the installer, the manifest, `oxidize:dev`, the generated proxy configs, the doctor and `oxidize:deploy` under Supervisor and systemd on a fresh Laravel 13 app, on Linux, macOS and Windows. Keep Redis running when running the PHP tests locally. [Wire-format coverage](https://github.com/jakub-lipinski/oxidize-for-laravel/blob/main/SECURITY.md#wire-format-test-coverage) · [CI workflow](https://github.com/jakub-lipinski/oxidize-for-laravel/actions/workflows/ci.yml)
+The workspace passed **148 Rust tests**. The PHP package passed **112 tests per combination** across PHP 8.3 and 8.4 with Laravel 11, 12, and 13. Service-backed tests cover shared sessions, both queue directions with Horizon, existing PHP jobs and broadcasts queued from Rust, and a cache entry, lock, rate limit and Sanctum token shared by both apps, and CI checks the generated demo models against MySQL. Six gate scripts in `scripts/gates/` test the installer, the manifest, `oxidize:dev`, the generated proxy configs, the doctor and `oxidize:deploy` under Supervisor and systemd on a fresh Laravel 13 app, on Linux, macOS and Windows. Keep Redis running when running the PHP tests locally. [Wire-format coverage](https://github.com/jakub-lipinski/oxidize-for-laravel/blob/main/SECURITY.md#wire-format-test-coverage) · [CI workflow](https://github.com/jakub-lipinski/oxidize-for-laravel/actions/workflows/ci.yml)
 
 ## Compatibility and docs
 
-| | Supported in 0.7.0 |
+| | Supported in 0.7.1 |
 | --- | --- |
 | PHP application | Laravel 11–13, with each version's PHP requirements |
 | Rust application | Rust 1.99+, Laravel Rust 0.5.x, and the Laravel Rust CLI |
