@@ -25,12 +25,13 @@ php artisan oxidize:import orders --force         # replace a model that differs
 php artisan oxidize:import --connection=reporting invoices
 ```
 
-It writes `src/models/<model>.rs` from the live schema (SQLite, MySQL/MariaDB or PostgreSQL): `#[model(table = "...")]`, field types with exact decimals and nullability, `#[column("...")]` where names differ, and `belongs_to` relations from foreign keys (and from `*_id` columns that match a table with an `id` key). Then declare each new module, and any module it references, in `src/models/mod.rs`.
+It writes `src/models/<model>.rs` from the live schema (SQLite, MySQL/MariaDB or PostgreSQL): `#[model(table = "...")]`, field types with exact decimals and nullability, `#[column("...")]` where names differ, and `belongs_to` relations from foreign keys (and from `*_id` columns that match a table with an `id` key). IDs and the foreign keys that point to them are `u64` on every database, like the starter `User`. Then declare each new module, and any module it references, in `src/models/mod.rs`. The import runs inside the Rust app, so fix compile errors before the next one.
 
 Treat generated files as a starting point you own: add `has_many` relations, policies and factories next to the model, following the Rust app's `database-and-models` skill. Re-run with `--check` after every PHP migration.
 
 What it can't do, so check by hand:
 
+- Models that differ are reported and kept unless you pass `--force`. `--all` keeps models it did not write, such as the starter `User`.
 - Tables with composite, missing or unsupported keys are skipped (reported by `--all`).
 - Laravel's SQLite schema builder stores JSON as `TEXT`, so those columns import as `String`.
 - PostgreSQL enums import as `String` with a TODO.

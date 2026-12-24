@@ -62,7 +62,9 @@ Laravel Cloud runs each application on its own domain, so the two apps are two C
 
 `oxidize:dev` puts the Rust app in front: it serves its own routes and passes every other request to PHP. That keeps development to one command, but in production it would make the Rust process a single point of failure for the whole site, and add a hop to every PHP request. In production, put Nginx, Caddy or Traefik in front of both apps. The front door only runs when `OXIDIZE_FRONT_DOOR` is set.
 
-Two things differ from a proxy in development. A `POST`, `PUT` or `DELETE` to `/` itself gets a 404 from Rust, because Laravel Rust fallbacks answer only `GET` and `HEAD` and the front door's catch-all route can't match `/`. Forms posted to any other path reach PHP. And files in the Rust app's `public/` directory are served by PHP, which usually means a 404; Vite serves the Rust app's assets during development.
+Two things differ from a proxy in development. A `POST`, `PUT` or `DELETE` to `/` itself gets a 404 from Rust, because Laravel Rust fallbacks answer only `GET` and `HEAD` and the front door's catch-all route can't match `/`. Forms posted to any other path reach PHP, uploaded files included. And files in the Rust app's `public/` directory are served by PHP, which usually means a 404; Vite serves the Rust app's assets during development.
+
+A Herd site on HTTPS works behind the front door without `trustProxies`: in the `local` environment, the PHP package takes the scheme from the front door for requests from the same machine.
 
 ## Run the processes
 

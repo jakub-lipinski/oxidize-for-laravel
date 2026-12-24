@@ -18,6 +18,7 @@ php artisan oxidize:dev --no-herd       # use php artisan serve even when Herd s
 It regenerates the manifest, starts `php artisan serve` (or uses the Herd site) and `laravel dev` in `rust/`, and prints one URL. Rust serves its own routes there and passes every other request to PHP (front-door mode, `OXIDIZE_FRONT_DOOR`), with methods, headers, cookies, bodies, redirects and WebSocket upgrades intact. `laravel dev` rebuilds Rust on save and runs `queue:work oxidize`. Logs are prefixed `[php]` and `[rust]`. Ctrl+C stops everything.
 
 - Always open the one URL, not PHP's own port, which only serves PHP: Rust routes get PHP's 404 there.
+- Herd sites on HTTPS and file uploads work through that URL since Oxidize 0.7.1. Don't add `trustProxies` for `oxidize:dev`.
 - `laravel` must be the Laravel Rust CLI. Herd and the Composer installer also ship a `laravel` command: `laravel --version` must print `Laravel CLI`.
 - Don't start the Rust app from your own PHP process: Laravel's PHP `.env` leaks into child processes and the Rust app refuses some of its values. `oxidize:dev` cleans that environment for you.
 

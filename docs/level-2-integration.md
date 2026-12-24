@@ -172,7 +172,9 @@ php artisan oxidize:import --all --check   # exits with 1 when the models drifte
 
 The command runs the Rust app's `laravel oxidize:import` in `rust/`, which you can also call there directly.
 
-Declare the generated modules in `src/models/mod.rs`. PHP owns the schema: never run `laravel migrate` against the shared database. Laravel Rust records migrations in a table named `migrations`, like PHP, so Rust migrations need their own database or schema.
+Files that already differ are reported and stay as they are; `--force` replaces them. With `--all`, models you wrote yourself, such as the starter `User`, are kept. IDs and the foreign keys that point to them are `u64` on every database.
+
+Declare the generated modules in `src/models/mod.rs`. The import runs inside the Rust app, so the app has to compile first. PHP owns the schema: never run `laravel migrate` against the shared database. Laravel Rust records migrations in a table named `migrations`, like PHP, so Rust migrations need their own database or schema.
 
 ## Queues
 

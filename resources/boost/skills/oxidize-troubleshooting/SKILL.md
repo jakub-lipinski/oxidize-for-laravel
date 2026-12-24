@@ -32,6 +32,9 @@ The Rust app has its own check, `laravel oxidize:doctor` in `rust/`, which compa
 | A path reaches PHP instead of Rust | The Rust route doesn't exist in the running build, or the proxy config is stale | `laravel route:list` in `rust/`; regenerate with `php artisan oxidize:proxy` |
 | The home page answers with a Rust 404 in `oxidize:dev` | The Rust app has its own `route.fallback(..)` | Remove it: it replaces the front door's fallback for `/` |
 | A POST, PUT or DELETE to `/` gets a Rust 404 in `oxidize:dev` | Laravel Rust 0.3 fallbacks answer only GET and HEAD, and the front door's catch-all route can't match `/` | Send the form to another path, or test it behind a proxy from `oxidize:proxy` |
+| An uploaded file is missing in PHP, or a 502 on upload, in `oxidize:dev` | Oxidize before 0.7.1 lost the body of forms with files | Update both packages |
+| No styles or scripts in `oxidize:dev`, with asset URLs on `https://127.0.0.1` | Oxidize before 0.7.1 with a Herd site on HTTPS | Update the Composer package |
+| `expected u64, found i64` in an imported model | Oxidize before 0.7.1 imported IDs as `i64` on SQLite and PostgreSQL | Update, then `php artisan oxidize:import <table> --force` |
 | Occasional 502 from Rust behind Caddy or Traefik, mostly after a quiet minute | The proxy keeps idle connections longer than Rust's 75 s `SERVER_IDLE_TIMEOUT` | Regenerate the config with `php artisan oxidize:proxy` (it closes them after 60 s), or keep a hand-written proxy's upstream idle timeout under 75 s |
 | Messages from Rust never run in PHP | No PHP worker on that connection and queue, or no `Oxidize::handle()` for the name | Start `php artisan queue:work`; register the handler |
 | Messages from PHP never run in Rust | No `laravel queue:work oxidize`, a driver mismatch, or no `from_php::<Job>(name)` | Start the worker; regenerate the manifest; route the name |
