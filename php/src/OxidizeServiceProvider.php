@@ -2,6 +2,7 @@
 
 namespace Oxidize;
 
+use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Route;
 use Oxidize\Console\DeployCommand;
@@ -17,6 +18,7 @@ use Oxidize\Console\ProxyCommand;
 use Oxidize\Console\SchemaFixturesCommand;
 use Oxidize\Console\ShadowCommand;
 use Oxidize\Http\HandshakeController;
+use Oxidize\Http\Middleware\MatchFrontDoorScheme;
 use Oxidize\Http\Middleware\ShadowToRust;
 
 class OxidizeServiceProvider extends ServiceProvider
@@ -35,6 +37,10 @@ class OxidizeServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
 
         $this->app['router']->aliasMiddleware('oxidize.shadow', ShadowToRust::class);
+
+        if ($this->app->environment('local')) {
+            $this->app->make(Kernel::class)->prependMiddleware(MatchFrontDoorScheme::class);
+        }
 
         if (! $this->app->routesAreCached() && $this->app->environment('local', 'testing') && config('oxidize.handshake_secret')) {
             Route::get('/oxidize/handshake', HandshakeController::class);
