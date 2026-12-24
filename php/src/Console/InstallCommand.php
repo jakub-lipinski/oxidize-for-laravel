@@ -284,15 +284,16 @@ class InstallCommand extends Command
     /**
      * A new Rust app answers `/` with its welcome page and `/api/version`. Routes defined in Rust
      * win in front-door mode and in the generated proxy configs, so the PHP app keeps these paths.
+     * The starter tests request them from Rust and would fail, so they go too.
      */
     private function leaveStarterRoutesToPhp(string $rust): void
     {
         $starter = [
-            'src/routes/web.rs' => '    route.get("/", welcome::show);',
-            'src/routes/api.rs' => '    route.get("/version", async || Json(json!({ "laravel": laravel::VERSION })));',
+            'src/routes/web.rs' => ['    route.get("/", welcome::show);', 'tests/welcome.rs'],
+            'src/routes/api.rs' => ['    route.get("/version", async || Json(json!({ "laravel": laravel::VERSION })));', 'tests/api.rs'],
         ];
 
-        foreach ($starter as $file => $line) {
+        foreach ($starter as $file => [$line, $test]) {
             $path = $rust.'/'.$file;
             $source = is_file($path) ? file_get_contents($path) : '';
             if (str_contains($source, $line)) {
@@ -304,6 +305,7 @@ class InstallCommand extends Command
                     $source = str_replace('pub fn routes(route: &mut Router) {', 'pub fn routes(_route: &mut Router) {', $source);
                 }
                 file_put_contents($path, preg_replace("/\n{3,}/", "\n\n", $source));
+                @unlink($rust.'/'.$test);
                 $this->changes[] = "Left the starter route in $file to PHP";
             }
         }

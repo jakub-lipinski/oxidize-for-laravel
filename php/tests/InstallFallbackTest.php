@@ -83,3 +83,32 @@ it('keeps the PreventRequestForgery import when other routes use it', function (
         (new Illuminate\Filesystem\Filesystem)->deleteDirectory($rust);
     }
 });
+
+it('leaves the starter routes and their tests to PHP', function () {
+    $rust = sys_get_temp_dir().'/oxidize-starter-'.uniqid();
+    mkdir($rust.'/src/routes', 0755, true);
+    mkdir($rust.'/tests');
+    file_put_contents($rust.'/src/routes/web.rs', <<<'RUST'
+        use laravel::prelude::*;
+
+        use crate::http::handlers::welcome;
+
+        pub fn routes(route: &mut Router) {
+            route.get("/", welcome::show);
+        }
+
+        RUST);
+    foreach (['welcome', 'api', 'mine'] as $test) {
+        file_put_contents("$rust/tests/$test.rs", '');
+    }
+
+    try {
+        runInstallStep('leaveStarterRoutesToPhp', $rust);
+
+        // The api route was already gone, so its test isn't the starter's any more.
+        expect(glob($rust.'/tests/*'))->toBe(["$rust/tests/api.rs", "$rust/tests/mine.rs"])
+            ->and(file_get_contents($rust.'/src/routes/web.rs'))->toContain('// route.get("/", welcome::show);');
+    } finally {
+        (new Illuminate\Filesystem\Filesystem)->deleteDirectory($rust);
+    }
+});

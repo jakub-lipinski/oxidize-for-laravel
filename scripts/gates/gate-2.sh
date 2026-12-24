@@ -3,7 +3,8 @@
 # Rust app in ./rust with the official installer, `cargo build` succeeds there, and both
 # scaffolded routes answer: /oxidize/health, and /oxidize/whoami for a guest and for a user
 # logged in on PHP. The Rust app gets the Oxidize agent skills next to the framework's, and
-# its AGENTS.md describes Oxidize. Running the installer again changes nothing.
+# its AGENTS.md describes Oxidize. Models imported from every table compile next to the new app's
+# own User, and `cargo test` passes. Running the installer again changes nothing.
 #
 # The crate comes from this checkout (--crate-path) until the release is on crates.io.
 #
@@ -13,6 +14,27 @@ source "$(dirname "$0")/lib.sh"
 
 app="$gate_work/app"
 fresh_app "$app"
+cat > "$app/database/migrations/2026_01_01_000000_create_posts_table.php" <<'PHP'
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('posts', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('user_id')->constrained();
+            $table->string('title');
+            $table->integer('views')->default(0);
+            $table->timestamps();
+        });
+    }
+};
+PHP
 (cd "$app" && php artisan migrate --force --no-interaction --quiet)
 
 log "Installing Oxidize"
@@ -37,6 +59,16 @@ pass "the Rust app has the Oxidize agent skills and an Oxidize section in AGENTS
 log "cargo build in ./rust"
 (cd "$app/rust" && cargo build --quiet) || fail "cargo build"
 pass "cargo build succeeded"
+
+log "Importing every table as a model, then cargo test"
+(cd "$app" && php artisan oxidize:import --all) || fail "oxidize:import --all"
+grep -q 'BelongsTo<super::user::User>' "$app/rust/src/models/post.rs" || fail "the post model has no relation to the app's User"
+for file in "$app"/rust/src/models/*.rs; do
+    module=$(basename "$file" .rs)
+    [ "$module" = mod ] || grep -q "mod $module;" "$app/rust/src/models/mod.rs" || echo "pub mod $module;" >> "$app/rust/src/models/mod.rs"
+done
+(cd "$app/rust" && cargo test --quiet) || fail "cargo test in the new Rust app"
+pass "imported models compile next to the app's User, and the app's tests pass"
 
 log "Running the installer again"
 before=$(cd "$app" && find rust/src rust/Cargo.toml rust/.env rust/AGENTS.md rust/.agents composer.json -type f -exec cksum {} + | sort)
