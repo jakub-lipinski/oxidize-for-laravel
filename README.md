@@ -38,6 +38,10 @@ Oxidize connects an existing Laravel PHP application to a Laravel Rust app on th
 - **Continue AI chats in Rust.** Stream answers from Rust while PHP's `laravel/ai` and Rust's AI SDK share one conversation history. `oxidize:lang` brings your translations along.
 - **Deploy without hand-written configs.** `oxidize:deploy` builds the Rust app and writes its Supervisor and systemd configs, `oxidize:proxy` turns its routes into Nginx, Caddy or Traefik rules, and `oxidize:doctor` checks the whole setup and prints a fix for each problem.
 
+## Sponsors
+
+Oxidize is free, and I build it in my spare time. If it's useful to you, you can [sponsor my work](https://github.com/sponsors/jakub-lipinski). From $25 a month, your logo goes here and on the website.
+
 ## Quick start
 
 You need Rust 1.99 or later and the [Laravel Rust CLI](https://laravel.com/rust/docs/installation). In your Laravel 11, 12 or 13 app:
@@ -116,7 +120,3 @@ PHP owns the shared schema. Run Rust migrations on a separate database or schema
 [Routing recipes](https://github.com/jakub-lipinski/oxidize-for-laravel/blob/main/docs/routing.md) · [Security and vulnerability reporting](https://github.com/jakub-lipinski/oxidize-for-laravel/blob/main/SECURITY.md) · [Releases](https://github.com/jakub-lipinski/oxidize-for-laravel/releases)
 
 Oxidize is an independent open-source project released under the [MIT license](https://github.com/jakub-lipinski/oxidize-for-laravel/blob/main/LICENSE).
-
-## Sponsors
-
-Oxidize is free, and I build it in my spare time. If it's useful to you, you can [sponsor my work](https://github.com/sponsors/jakub-lipinski). From $25 a month, your logo goes here and on the website.
