@@ -102,6 +102,41 @@ pub async fn import(
         }
     }
 
+    // Laravel Rust's own User has a `u64` ID on every driver, and a relation needs both of its
+    // keys to have the same type. SQLite and PostgreSQL have no unsigned integers to tell them by.
+    let auto_ids: BTreeSet<_> = models
+        .iter()
+        .filter_map(|(name, model)| {
+            let model = model.as_ref()?;
+            let key = model.column(&model.primary)?;
+            (model.column_type(key, db.driver(), &enum_types).0 == "i64"
+                && db.driver() != Driver::MySql
+                && db.driver() != Driver::MariaDb)
+                .then(|| (name.clone(), model.primary.clone()))
+        })
+        .collect();
+    for (name, model) in &mut models {
+        let Some(model) = model else { continue };
+        model.unsigned = model
+            .foreign_keys
+            .iter()
+            .filter(|fk| fk.is_belongs_to())
+            .filter(|fk| {
+                auto_ids.iter().any(|(table, primary)| {
+                    *table == fk.target()
+                        && (fk.foreign_columns[0].is_empty() || fk.foreign_columns[0] == *primary)
+                })
+            })
+            .map(|fk| fk.columns[0].clone())
+            .chain(
+                auto_ids
+                    .iter()
+                    .filter(|(table, _)| table == name)
+                    .map(|(_, primary)| primary.clone()),
+            )
+            .collect();
+    }
+
     let marker = format!("{GENERATED}connection {:?}\n", connection);
     let mut plans = Vec::new();
     let mut paths = BTreeSet::new();
@@ -141,6 +176,10 @@ pub async fn import(
         let label = format!("src/models/{}.rs", model.module);
         match old {
             Some(bytes) if bytes == source.as_bytes() => console.line(format!("= {label}")),
+            // A model that oxidize:import didn't write, such as the new app's User, stays.
+            Some(bytes) if all && !force && !bytes.starts_with(GENERATED.as_bytes()) => {
+                console.line(format!("= {label} (yours, kept; --force replaces it)"));
+            }
             Some(bytes) => {
                 let (added, removed) = diff_summary(&String::from_utf8_lossy(&bytes), &source);
                 console.line(format!("~ {label} (+{added} / -{removed} lines)"));
@@ -184,7 +223,7 @@ pub async fn import(
             }
         }
     }
-    if failed || check {
+    if check {
         return Ok(u8::from(failed));
     }
     if !plans.is_empty() {
@@ -193,7 +232,7 @@ pub async fn import(
     for (path, source, replace) in plans {
         write_model(&path, &source, replace).map_err(|error| file_error(&path, error))?;
     }
-    Ok(0)
+    Ok(u8::from(failed))
 }
 
 struct Model {
@@ -203,6 +242,8 @@ struct Model {
     columns: Vec<Column>,
     primary: String,
     foreign_keys: Vec<ForeignKey>,
+    /// `i64` columns that hold a row's ID, which Laravel never makes negative.
+    unsigned: BTreeSet<String>,
     definition: String,
 }
 
@@ -246,13 +287,46 @@ impl Model {
                 _ => {}
             }
         }
-        rust_type(
+        match rust_type(
             driver,
             &column.name,
             &column.type_name,
             enum_types,
             &self.definition,
-        )
+        ) {
+            ("i64", import, note) if self.unsigned.contains(&column.name) => ("u64", import, note),
+            other => other,
+        }
+    }
+
+    /// The field for each column.
+    fn fields(&self, driver: Driver, enum_types: &BTreeSet<String>) -> BTreeMap<String, String> {
+        let auth = self.authenticatable();
+        let mut used = BTreeSet::new();
+        if auth {
+            used.extend([
+                "password".to_owned(),
+                "remember_token".to_owned(),
+                "email".to_owned(),
+            ]);
+        }
+        self.columns
+            .iter()
+            .map(|column| {
+                let field = match column.name.as_str() {
+                    "password" | "remember_token" | "email" if auth => column.name.clone(),
+                    // Laravel fills fields with these names with the current time, and PHP's
+                    // `jobs` table, for one, keeps a Unix time there.
+                    "created_at" | "updated_at"
+                        if self.column_type(column, driver, enum_types).0 != "Timestamp" =>
+                    {
+                        unique_field(&format!("{}_field", column.name), &mut used)
+                    }
+                    name => unique_field(name, &mut used),
+                };
+                (column.name.clone(), field)
+            })
+            .collect()
     }
 
     async fn inspect(db: &Connection, table: &Table) -> laravel::Result<Option<Self>> {
@@ -325,6 +399,7 @@ impl Model {
             columns,
             primary: primary.clone(),
             foreign_keys,
+            unsigned: BTreeSet::new(),
             definition,
         }))
     }
@@ -339,7 +414,7 @@ impl Model {
     ) -> String {
         let name = type_name(&self.module);
         let auth = self.authenticatable();
-        let fields = field_names(&self.columns, auth);
+        let fields = self.fields(driver, enum_types);
         let mut imports = BTreeSet::new();
         imports.insert("laravel::model::model");
         let mut body = String::new();
@@ -431,7 +506,7 @@ impl Model {
                 &mut used,
             );
             let foreign = &fields[foreign];
-            let target_fields = field_names(&target_model.columns, target_model.authenticatable());
+            let target_fields = target_model.fields(driver, enum_types);
             let owner = &target_fields[owner];
             imports.insert("laravel::model::BelongsTo");
             if fk.inferred {
@@ -679,32 +754,6 @@ fn type_name(module: &str) -> String {
         }
         _ => name,
     }
-}
-
-fn field_names(columns: &[Column], auth: bool) -> BTreeMap<String, String> {
-    let mut used = BTreeSet::new();
-    if auth {
-        used.extend([
-            "password".to_owned(),
-            "remember_token".to_owned(),
-            "email".to_owned(),
-        ]);
-    }
-    columns
-        .iter()
-        .map(|column| {
-            let name = if auth
-                && matches!(
-                    column.name.as_str(),
-                    "password" | "remember_token" | "email"
-                ) {
-                column.name.clone()
-            } else {
-                unique_field(&column.name, &mut used)
-            };
-            (column.name.clone(), name)
-        })
-        .collect()
 }
 
 fn unique_field(name: &str, used: &mut BTreeSet<String>) -> String {

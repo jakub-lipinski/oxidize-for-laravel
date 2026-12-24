@@ -82,10 +82,23 @@ async fn imports_sqlite_and_detects_schema_drift_without_writing() {
         .await
         .assert_failed();
     assert!(!dir.model("user").exists());
+    // The User of a new Laravel Rust app is the app's own, and mustn't stop the other models...
+    fs::create_dir_all(dir.model("user").parent().unwrap()).unwrap();
+    fs::write(dir.model("user"), "// the app's own User\n").unwrap();
     app.command("oxidize:import --all")
         .await
         .assert_successful()
+        .assert_output_contains("= src/models/user.rs (yours, kept; --force replaces it)")
         .assert_error_output_contains("product_tag: skipped");
+    assert_eq!(
+        fs::read_to_string(dir.model("user")).unwrap(),
+        "// the app's own User\n"
+    );
+    // ...unless it's named or forced.
+    app.command("oxidize:import users").await.assert_failed();
+    app.command("oxidize:import users --force")
+        .await
+        .assert_successful();
     app.command("oxidize:import --all --check")
         .await
         .assert_successful();
@@ -94,7 +107,12 @@ async fn imports_sqlite_and_detects_schema_drift_without_writing() {
     assert!(user.contains("#[derive(Authenticatable)]"));
     assert!(user.contains("#[serde(skip)]\n    pub password: PasswordHash"));
     assert!(user.contains("pub remember_token: Option<RememberToken>"));
+    // IDs have the type of the User in a new Laravel Rust app, so relations to it compile...
+    assert!(user.contains("pub id: u64"));
     let product = fs::read_to_string(dir.model("product")).unwrap();
+    assert!(product.contains("pub category_id: u64"));
+    // ...and other integers stay signed.
+    assert!(product.contains("pub stock: i64"));
     assert!(product.contains("pub price: Decimal"));
     assert!(product.contains("pub compare_at_price: Option<Decimal>"));
     assert!(product.contains("pub published_at: Option<Timestamp>"));
@@ -120,14 +138,30 @@ async fn imports_sqlite_and_detects_schema_drift_without_writing() {
             .statement()
             .await
             .unwrap();
+        db::query!("create table jobs (id integer primary key autoincrement not null, created_at integer not null)")
+            .statement()
+            .await
+            .unwrap();
     })
     .await;
+    // PHP's jobs table keeps a Unix time there, and Laravel stamps a field with that name...
+    app.command("oxidize:import jobs").await.assert_successful();
+    assert!(
+        fs::read_to_string(dir.model("job"))
+            .unwrap()
+            .contains("#[column(\"created_at\")]\n    pub created_at_field: i64")
+    );
     app.command("oxidize:import products --check")
         .await
         .assert_failed()
         .assert_output_contains("~ src/models/product.rs");
-    app.command("oxidize:import products").await.assert_failed();
+    // A stale model is reported, and doesn't stop the missing ones...
+    fs::remove_file(dir.model("category")).unwrap();
+    app.command("oxidize:import products categories")
+        .await
+        .assert_failed();
     assert_eq!(fs::read_to_string(dir.model("product")).unwrap(), product);
+    assert_eq!(fs::read_to_string(dir.model("category")).unwrap(), category);
     app.command("oxidize:import products --force")
         .await
         .assert_successful();
