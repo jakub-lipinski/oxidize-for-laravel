@@ -30,6 +30,9 @@ return new class extends Migration
             $table->foreignId('user_id')->constrained();
             $table->string('title');
             $table->integer('views')->default(0);
+            // inet and timetz on PostgreSQL...
+            $table->ipAddress('author_ip')->nullable();
+            $table->timeTz('publish_at')->nullable();
             $table->timestamps();
         });
     }
@@ -63,6 +66,7 @@ pass "cargo build succeeded"
 log "Importing every table as a model, then cargo test"
 (cd "$app" && php artisan oxidize:import --all) || fail "oxidize:import --all"
 grep -q 'BelongsTo<super::user::User>' "$app/rust/src/models/post.rs" || fail "the post model has no relation to the app's User"
+[ "$GATE_DB" != pgsql ] || grep -q 'pub author_ip: Option<IpAddr>' "$app/rust/src/models/post.rs" || fail "the post model can't read PostgreSQL's inet"
 for file in "$app"/rust/src/models/*.rs; do
     module=$(basename "$file" .rs)
     [ "$module" = mod ] || grep -q "mod $module;" "$app/rust/src/models/mod.rs" || echo "pub mod $module;" >> "$app/rust/src/models/mod.rs"

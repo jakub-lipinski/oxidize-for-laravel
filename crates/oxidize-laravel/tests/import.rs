@@ -155,6 +155,25 @@ async fn imports_sqlite_and_detects_schema_drift_without_writing() {
         .await
         .assert_failed()
         .assert_output_contains("~ src/models/product.rs");
+    // Fortify's columns stay out of JSON, as in PHP, and `two_factor` isn't Rust's own credentials.
+    // Laravel Rust 0.6 gave models methods such as `load_sum`...
+    app.scope(async || {
+        db::query!("create table members (id integer primary key autoincrement not null, email varchar not null, password varchar not null, two_factor_secret text, two_factor_recovery_codes text, two_factor text, load_sum integer)")
+            .statement()
+            .await
+            .unwrap();
+    })
+    .await;
+    app.command("oxidize:import members")
+        .await
+        .assert_successful();
+    let member = fs::read_to_string(dir.model("member")).unwrap();
+    for field in ["two_factor_secret", "two_factor_recovery_codes"] {
+        assert!(member.contains(&format!("#[serde(skip)]\n    pub {field}: Option<String>")));
+    }
+    assert!(member.contains("#[column(\"two_factor\")]\n    pub two_factor_field: Option<String>"));
+    assert!(member.contains("#[column(\"load_sum\")]\n    pub load_sum_field: Option<i64>"));
+
     // A stale model is reported, and doesn't stop the missing ones...
     fs::remove_file(dir.model("category")).unwrap();
     app.command("oxidize:import products categories")

@@ -315,6 +315,9 @@ impl Model {
             .map(|column| {
                 let field = match column.name.as_str() {
                     "password" | "remember_token" | "email" if auth => column.name.clone(),
+                    // `#[derive(Authenticatable)]` reads a field with this name as Laravel Rust's own
+                    // two-factor credentials, which PHP doesn't write.
+                    "two_factor" if auth => unique_field("two_factor_field", &mut used),
                     // Laravel fills fields with these names with the current time, and PHP's
                     // `jobs` table, for one, keeps a Unix time there.
                     "created_at" | "updated_at"
@@ -422,7 +425,13 @@ impl Model {
             let field = &fields[&column.name];
             let key = column.name == self.primary;
             let (kind, import, note) = self.column_type(column, driver, enum_types);
-            if matches!(kind, "PasswordHash" | "RememberToken") {
+            // Fortify's secrets, which its PHP models hide from JSON as well...
+            let two_factor_secret = auth
+                && matches!(
+                    column.name.as_str(),
+                    "two_factor_secret" | "two_factor_recovery_codes"
+                );
+            if matches!(kind, "PasswordHash" | "RememberToken") || two_factor_secret {
                 body.push_str("    #[serde(skip)]\n");
             }
             imports.extend(import);
@@ -717,9 +726,10 @@ fn rust_type(
         | "timestamptz"
         | "datetime" => return ("Timestamp", Some("laravel::time::Timestamp"), None),
         "date" => return ("Date", Some("laravel::time::civil::Date"), None),
-        "time" | "time without time zone" => {
+        "time" | "time without time zone" | "time with time zone" | "timetz" => {
             return ("Time", Some("laravel::time::civil::Time"), None);
         }
+        "inet" => return ("IpAddr", Some("std::net::IpAddr"), None),
         "uuid" => return ("Uuid", Some("laravel::str::Uuid"), None),
         "binary" | "varbinary" | "blob" | "tinyblob" | "mediumblob" | "longblob" | "bytea" => {
             "Vec<u8>"
@@ -749,7 +759,8 @@ fn type_name(module: &str) -> String {
     let name = module.studly();
     match name.as_str() {
         "Self" | "String" | "Option" | "Vec" | "BelongsTo" | "Decimal" | "Date" | "Time"
-        | "Timestamp" | "Uuid" | "PasswordHash" | "RememberToken" | "Authenticatable" => {
+        | "Timestamp" | "Uuid" | "IpAddr" | "PasswordHash" | "RememberToken"
+        | "Authenticatable" => {
             format!("{name}Model")
         }
         _ => name,
@@ -779,7 +790,7 @@ fn unique_field(name: &str, used: &mut BTreeSet<String>) -> String {
 }
 
 const RESERVED: &str = "as async await break const continue crate dyn else enum extern false fn for gen if impl in let loop match mod move mut pub ref return self static struct super trait true type unsafe use where while abstract become box do final macro override priv try typeof unsized virtual yield
-    query all find find_or_fail find_many first_where create destroy first_or_create update_or_create insert upsert update increment decrement delete delete_quietly fresh refresh update_values is is_not without_relations replicate load load_missing load_count load_exists load_where";
+    query all find find_or_fail find_many first_where create destroy first_or_create update_or_create insert upsert update increment decrement delete delete_quietly fresh refresh update_values is is_not without_relations replicate load load_missing load_count load_exists load_where load_sum load_max load_min load_avg fill quietly factory";
 
 fn diff_summary(old: &str, new: &str) -> (usize, usize) {
     let mut counts = BTreeMap::<_, i64>::new();
