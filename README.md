@@ -31,7 +31,7 @@ Oxidize connects an existing Laravel PHP application to a Laravel Rust app on th
 - **Set up in three commands.** `oxidize:install` creates the Rust app with the official installer and connects it to your PHP app. `oxidize:dev` runs both behind one URL.
 - **No settings to copy.** The PHP app's resolved config goes into a manifest the Rust app reads. Secrets stay in the environment variables you already use.
 - **Read PHP sessions.** Use database, Redis, file, or cookie sessions, in PHP serialization or JSON. Rust reads them by default and changes them only when you opt in.
-- **Reuse authentication and CSRF.** Resolve the same user in Rust, accept the Sanctum API tokens PHP issued, and verify form tokens issued by PHP.
+- **Reuse authentication and CSRF.** Resolve the same user in Rust, accept the Sanctum API tokens PHP issued, verify form tokens issued by PHP, and honor a password confirmed there.
 - **Share the cache, locks and rate limits.** Read and write the PHP cache with PHP's keys, take the same `Cache::lock()` locks, and count requests to both apps against the same `throttle` limits.
 - **Compare before you switch.** The `oxidize.shadow` middleware copies a PHP route's traffic to Rust and reports which answers differ, so you see a route match before the proxy sends it to Rust.
 - **Send jobs both ways.** Move messages between PHP and Rust over a database or Redis. Queue your existing PHP jobs and broadcast events from Rust with builders `oxidize:jobs` generates, and see them in Horizon.
@@ -79,7 +79,7 @@ php artisan boost:install
 Docker Compose runs the PHP and Rust apps with MySQL, Redis, Mailpit, and Caddy.
 
 ```sh
-git clone --branch v0.7.1 --depth 1 https://github.com/jakub-lipinski/oxidize-for-laravel.git
+git clone --branch v0.8.0 --depth 1 https://github.com/jakub-lipinski/oxidize-for-laravel.git
 cd oxidize-for-laravel/examples
 docker compose up
 ```
@@ -104,14 +104,14 @@ composer install
 composer test
 ```
 
-The workspace passed **148 Rust tests**. The PHP package passed **112 tests per combination** across PHP 8.3 and 8.4 with Laravel 11, 12, and 13. Service-backed tests cover shared sessions, both queue directions with Horizon, existing PHP jobs and broadcasts queued from Rust, and a cache entry, lock, rate limit and Sanctum token shared by both apps, and CI checks the generated demo models against MySQL. Six gate scripts in `scripts/gates/` test the installer, the manifest, `oxidize:dev`, the generated proxy configs, the doctor and `oxidize:deploy` under Supervisor and systemd on a fresh Laravel 13 app, on Linux, macOS and Windows. Keep Redis running when running the PHP tests locally. [Wire-format coverage](https://github.com/jakub-lipinski/oxidize-for-laravel/blob/main/SECURITY.md#wire-format-test-coverage) · [CI workflow](https://github.com/jakub-lipinski/oxidize-for-laravel/actions/workflows/ci.yml)
+The workspace passed **153 Rust tests**. The PHP package passed **117 tests per combination** across PHP 8.3 and 8.4 with Laravel 11, 12, and 13. Service-backed tests cover shared sessions, both queue directions with Horizon, existing PHP jobs and broadcasts queued from Rust, and a cache entry, lock, rate limit and Sanctum token shared by both apps, and CI checks the generated demo models against MySQL. Six gate scripts in `scripts/gates/` test the installer, the manifest, `oxidize:dev`, the generated proxy configs, the doctor and `oxidize:deploy` under Supervisor and systemd on a fresh Laravel 13 app, on Linux, macOS and Windows. Keep Redis running when running the PHP tests locally. [Wire-format coverage](https://github.com/jakub-lipinski/oxidize-for-laravel/blob/main/SECURITY.md#wire-format-test-coverage) · [CI workflow](https://github.com/jakub-lipinski/oxidize-for-laravel/actions/workflows/ci.yml)
 
 ## Compatibility and docs
 
-| | Supported in 0.7.1 |
+| | Supported in 0.8.0 |
 | --- | --- |
 | PHP application | Laravel 11–13, with each version's PHP requirements |
-| Rust application | Rust 1.99+, Laravel Rust 0.5.x, and the Laravel Rust CLI |
+| Rust application | Rust 1.99+, Laravel Rust 0.7.x, and the Laravel Rust CLI |
 | Database models | SQLite, MySQL/MariaDB, and PostgreSQL |
 | License | MIT |
 

@@ -2,6 +2,27 @@
 
 The Composer package `jakub-lipinski/oxidize-for-laravel` and the crate `oxidize-laravel` are released together with the same version number.
 
+## 0.8.0 (2026-12-27)
+
+Oxidize now runs on Laravel Rust 0.7, which `laravel new --rust` installs since today. Routes that ask for the password again can move to Rust, and the doctor and the model import know the tables of Sanctum and Fortify better. Rust apps on Laravel Rust 0.5 can stay on Oxidize 0.7.
+
+### Added
+
+- `PhpRequirePassword`, PHP's `password.confirm` middleware for Rust routes. A user who confirmed their password in the PHP app doesn't have to do it again in Rust, for as long as `auth.password_timeout` allows. Browsers go to the PHP page in `OXIDIZE_CONFIRM_PASSWORD_URL` and JSON requests get PHP's 423.
+- `php artisan oxidize:doctor` reports a clash over `personal_access_tokens`. Laravel Rust has its own API tokens since 0.6, in a table with Sanctum's name and other columns.
+
+### Changed
+
+- Requires `laravel-rust` 0.7. Oxidize's own API is unchanged, and `oxidize:install` works with new 0.7 apps. Follow the framework's upgrade guides for 0.6 and 0.7 for your own code.
+- The manifest holds `auth.password_timeout`, so `oxidize:manifest --check` reports older files as stale. `composer update` rewrites the file.
+- `oxidize:import` leaves Fortify's `two_factor_secret` and `two_factor_recovery_codes` out of a user model's JSON. `--check` reports user models imported earlier.
+- `oxidize:import` names the fields for columns such as `load_sum`, `fill` or `factory` with `_field` at the end, because Laravel Rust's models have methods with those names.
+- Laravel Rust 0.6 changed the singular of some English words, so `oxidize:import` can pick another file name for a table: `media` is now `medium.rs`. Rename the old file and its module, or keep it and leave the new one out.
+
+### Fixed
+
+- `oxidize:import` on PostgreSQL gave `ipAddress()` columns the type `String`, and reading such a row failed. They are now `IpAddr`. `timeTz()` columns are now `Time`.
+
 ## 0.7.1 (2026-12-24)
 
 Fixes for `oxidize:dev`, `oxidize:import` and `oxidize:install`, all found while building a demo app with Oxidize. The largest one: file uploads now reach PHP when Rust is the front door.
