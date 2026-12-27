@@ -81,7 +81,7 @@ route
 
 - Pass the history with `.with_messages(..)`, prompt included. `.prompt(..)` starts without it.
 - `record` refuses a response that waits for a tool approval, and `messages()` leaves out pending calls. Keep agents whose tools need approval in one app.
-- `on_finish` doesn't run when the client disconnects or the turn fails, so that turn isn't stored.
+- `on_finish` doesn't run when the client disconnects or the turn fails, so that turn isn't stored. Log failures with `.on_error(..)`. It gets only the error, while PHP keeps the steps a failed turn finished.
 - A file from the request can't be stored after it ends. Put it on a storage disk with the same name in both apps and attach it from there.
 - One frontend reads both streams with `.vercel()` in Rust and `->usingVercelDataProtocol()` in PHP, but a tool's `output` is text from PHP and `{ kind, value }` from Rust.
 

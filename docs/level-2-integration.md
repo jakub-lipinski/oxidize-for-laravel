@@ -4,7 +4,7 @@ Level 1 left you with a Rust app in `./rust` that reads your PHP sessions. This 
 
 ## Configuration: the manifest
 
-`php artisan oxidize:manifest` writes `rust/oxidize.json` with your PHP app's resolved settings: what `config()` returns, so cached config, config files and `env()` defaults all count. It holds the app name and cipher, the session driver, cookie, table, connection, lifetime, encryption, domain and SameSite setting, the Redis connections and prefixes, the cache prefix, the default auth guard and users table, Sanctum's settings when it's installed, where `laravel/ai` keeps its conversations, the queue connections, the Laravel version, and a hash of all of it.
+`php artisan oxidize:manifest` writes `rust/oxidize.json` with your PHP app's resolved settings: what `config()` returns, so cached config, config files and `env()` defaults all count. It holds the app name and cipher, the session driver, cookie, table, connection, lifetime, encryption, domain and SameSite setting, the Redis connections and prefixes, the cache prefix, the default auth guard and users table, how long a password confirmation lasts, Sanctum's settings when it's installed, where `laravel/ai` keeps its conversations, the queue connections, the Laravel version, and a hash of all of it.
 
 The manifest never holds a secret. The Rust app reads secrets from the same environment variables your PHP app uses:
 
@@ -33,6 +33,7 @@ Oxidize looks for the manifest at `OXIDIZE_MANIFEST`, then at `oxidize.json` in 
 | `OXIDIZE_SESSION_WRITES` | `false` | Lets Rust change PHP sessions with `put`, `forget` and `flash`. |
 | `OXIDIZE_SESSION_FAIL_CLOSED` | `false` | Answers 503 when the session store is unreachable, instead of treating the visitor as a guest. |
 | `OXIDIZE_LOGIN_URL` | none | Sends browsers that `Authenticate` turns away on Rust routes to the PHP login page. |
+| `OXIDIZE_CONFIRM_PASSWORD_URL` | none | Sends browsers that `PhpRequirePassword` turns away to the PHP page that asks for the password. |
 | `OXIDIZE_AUTHENTICATE_SESSION` | `true` | Logs users out of Rust when their password changes, like PHP's `AuthenticateSession`. |
 | `OXIDIZE_AI_WRITES` | `false` | Lets Rust add its turns to `laravel/ai` conversations. |
 | `OXIDIZE_FRONT_DOOR` | none | Front-door mode: unmatched requests go to the PHP app at this URL. `oxidize:dev` sets it. |
@@ -79,6 +80,23 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> Json<Value> {
 
 The Rust `User` model maps your PHP users table. The installer points it at the table from the manifest when it isn't `users`.
 
+### Password confirmation and two-factor login
+
+`PhpRequirePassword` is PHP's `password.confirm` middleware. It lets a request through when the user confirmed their password in the PHP app within `auth.password_timeout`. Add it after `PhpAuth`:
+
+```rust
+use oxidize_laravel::PhpRequirePassword;
+
+route
+    .get("/billing", billing::show)
+    .middleware(Authenticate::via::<PhpAuth<User>>())
+    .middleware(PhpRequirePassword::new());
+```
+
+Set `OXIDIZE_CONFIRM_PASSWORD_URL` to the PHP page that asks for the password, `/user/confirm-password` with Fortify, to send browsers there. JSON requests get PHP's 423, and so does everyone without that setting. `.timeout(Duration::from_secs(900))` sets another limit for one route. Laravel Rust's own `RequirePassword` reads the Rust session, so it never sees a confirmation made in PHP.
+
+Two-factor login stays in PHP. With Fortify, a user who has entered only their password isn't logged in yet, so Rust sees a guest until PHP accepts the code.
+
 ## CSRF
 
 A form rendered by PHP can post to a Rust route. `PhpCsrf` checks `_token`, `X-CSRF-TOKEN` or `X-XSRF-TOKEN` against the PHP session's token, and the route skips the Rust app's own CSRF check, which only knows Rust sessions:
@@ -118,6 +136,8 @@ pub async fn store(Authenticated(user): Authenticated<User>, token: PhpAccessTok
 `PhpSanctum` works like Sanctum's guard: a user logged in to the PHP session through `sanctum.guard` comes first and may do everything, then the `Authorization: Bearer` token is looked up in `personal_access_tokens`. A token must belong to your user model, be inside `sanctum.expiration` and before its own `expires_at`. `PhpAbilities::all` and `PhpAbilities::any` are Sanctum's `abilities` and `ability` middleware, with the same 403. Both they and `PhpAccessToken` use what the guard authenticated the request with, so a logged-in user whose request also carries a bearer token gets the transient token, as in PHP.
 
 Sanctum updates `last_used_at` on every request. Rust leaves the table alone unless you set `OXIDIZE_SANCTUM_LAST_USED=true`. Callbacks set with `Sanctum::authenticateAccessTokensUsing()` and a custom token model don't apply to Rust routes.
+
+Laravel Rust has API tokens of its own since 0.6. They live in a table that is also named `personal_access_tokens`, with other columns, so leave `auth.tokens()` and `auth::tokens_table!()` out of the Rust app and issue tokens in PHP. `php artisan oxidize:doctor` reports a clash.
 
 ## Cache
 
@@ -172,7 +192,7 @@ php artisan oxidize:import --all --check   # exits with 1 when the models drifte
 
 The command runs the Rust app's `laravel oxidize:import` in `rust/`, which you can also call there directly.
 
-Files that already differ are reported and stay as they are; `--force` replaces them. With `--all`, models you wrote yourself, such as the starter `User`, are kept. IDs and the foreign keys that point to them are `u64` on every database.
+Files that already differ are reported and stay as they are; `--force` replaces them. With `--all`, models you wrote yourself, such as the starter `User`, are kept. IDs and the foreign keys that point to them are `u64` on every database. Fortify's `two_factor_secret` and `two_factor_recovery_codes` stay out of the user model's JSON, and an `ipAddress()` column on PostgreSQL becomes an `IpAddr`.
 
 Declare the generated modules in `src/models/mod.rs`. The import runs inside the Rust app, so the app has to compile first. PHP owns the schema: never run `laravel migrate` against the shared database. Laravel Rust records migrations in a table named `migrations`, like PHP, so Rust migrations need their own database or schema.
 
@@ -244,7 +264,7 @@ The Rust agent gets the last 100 messages with their tool calls and results, as 
 - Give a tool the same name in both apps, because the model sees the calls the other app made. In PHP the name is the `name()` method, or the class's base name.
 - With `.vercel()` in Rust and `usingVercelDataProtocol()` in PHP, one frontend reads both streams. A tool's result differs: PHP sends its text, Rust sends `{ "kind": "json", "value": ... }`.
 - Tool approvals stay in the app that asked for them. Rust leaves pending calls out of the history and refuses to `record` a response that waits for one.
-- Rust stores finished turns only. A turn that failed, or whose client went away, isn't kept.
+- Rust stores finished turns only. A turn that failed, or whose client went away, isn't kept, and `on_finish` doesn't run for it. Add `.on_error(..)` to log the failure. PHP keeps the steps a failed turn finished, but Rust gets only the error.
 - Attachments that PHP keeps as a provider's file ID or on S3 are left out, with a warning in the log. Files on a storage disk need a disk of the same name in the Rust app.
 
 ## Translations

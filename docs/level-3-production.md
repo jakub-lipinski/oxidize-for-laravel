@@ -88,7 +88,7 @@ After every later deploy, restart both processes so they run the new binary:
 sudo supervisorctl restart shop-rust shop-rust-worker
 ```
 
-The Rust server listens on `127.0.0.1:8000`; set `SERVER_PORT` in `rust/.env` to change it. If your Rust routes render pages with Vite assets, also run `npm ci && npm run build` in `rust/`.
+The Rust server listens on `127.0.0.1:8000`; set `SERVER_PORT` in `rust/.env` to change it. If your Rust routes render pages with Vite assets, also run `npm ci && npm run build` in `rust/`. To load them from a CDN, set `ASSET_URL` in `rust/.env`. Laravel Rust reads it when the app starts, so the same build works with and without a CDN. The CDN has to allow cross-origin requests from your domain.
 
 Keep your PHP workers as they are. They run the jobs Rust sends with `to_php()`. With Docker, run the Rust binary in its own container next to PHP. `examples/docker-compose.yml` runs PHP-FPM, Nginx, the Rust app, MySQL, Redis, Mailpit and Caddy together.
 
@@ -132,7 +132,7 @@ It reports each area with a fix for every failure:
    ERROR  8/9 passed.
 ```
 
-The areas are the PHP app, the Rust toolchain and provider, manifest freshness, the shared database, a real session round trip (PHP writes a session, Rust reads it back), the auth bridge, the cache store and prefix, the queue bridge, the AI conversation tables when PHP has `laravel/ai`, the proxy (a request to `/_oxidize/probe` through the public URL must reach Rust), and the PHP and Rust versions. `--fix` applies only local fixes: it regenerates the manifest, registers a missing provider in `rust/src/app.rs`, and writes proxy configs to `rust/proxy/`. It lists what it changed and never touches a server.
+The areas are the PHP app, the Rust toolchain and provider, manifest freshness, the shared database, a real session round trip (PHP writes a session, Rust reads it back), the auth bridge, the cache store and prefix, the queue bridge, the AI conversation tables when PHP has `laravel/ai`, the API token table when it has Sanctum, the proxy (a request to `/_oxidize/probe` through the public URL must reach Rust), and the PHP and Rust versions. `--fix` applies only local fixes: it regenerates the manifest, registers a missing provider in `rust/src/app.rs`, and writes proxy configs to `rust/proxy/`. It lists what it changed and never touches a server.
 
 The Rust app has a doctor too, `laravel oxidize:doctor`, which compares its configuration with the PHP app's through a signed local handshake. See the [routing guide](routing.md) for the demo shop's proxy setup.
 

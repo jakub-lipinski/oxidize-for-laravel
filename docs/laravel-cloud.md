@@ -84,10 +84,10 @@ To move a route back to PHP, take its path out of the list.
 ## Queues
 
 - Cloud's managed queues don't read PHP's `jobs` table or its Redis lists. For jobs sent with `to_php()`, add a worker to the PHP application that runs `php artisan queue:work database` (or `redis`).
-- For messages from PHP to Rust, add a worker to the Rust application that runs `<binary> queue:work oxidize`.
+- For messages from PHP to Rust, add a worker to the Rust application that runs `<binary> queue:work oxidize`. The binary has the name of the package in `rust/Cargo.toml`.
 
 ## What to watch for
 
 - **Rate limits by IP address.** Behind the Worker, Rust sees an address of Cloudflare's instead of the visitor's, so `PhpThrottle` would count all guests together. Limits by user aren't affected. Keep routes with guest limits in PHP.
-- **Vite assets.** `/build` on the shared domain belongs to PHP. If Rust pages load their own assets, build them to another path and add it to the Worker's list.
+- **Vite assets.** `/build` on the shared domain belongs to PHP. If Rust pages load their own assets, build them to another path and add it to the Worker's list, or load them from a CDN with `ASSET_URL`.
 - **The doctor.** Run `php artisan oxidize:doctor --url=https://example.com --rust-url=https://rust.example.com` from the PHP environment's commands after a deployment. It expects the Rust app on the same machine, so the toolchain and manifest areas fail there, and so can the database one. Look at the session, auth, cache and proxy areas.

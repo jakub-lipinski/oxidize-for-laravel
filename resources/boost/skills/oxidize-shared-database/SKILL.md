@@ -10,6 +10,7 @@ The PHP app owns the schema. Every table and column change is a PHP migration, a
 ## Never in the Rust app
 
 - `laravel migrate`, `migrate:fresh`, `migrate:rollback`, `db:seed` or `db:wipe` against the shared database. Both frameworks record migrations in a table named `migrations` and use the same filenames for the default ones, so Rust would see PHP's history as its own, or create its own versions of PHP's tables.
+- `ai::tables!()` or `auth::tokens_table!()` in a Rust migration. Their tables have the names PHP's `laravel/ai` and Sanctum use, with other columns.
 - Rust migrations for tables PHP uses. If the Rust app needs tables of its own, give it its own database or PostgreSQL schema and select it with `migrate --database=<connection>`.
 - Rust's database session, cache or queue drivers on the shared database. `oxidize:install` sets `SESSION_DRIVER=cookie`, `CACHE_STORE=memory` and `QUEUE_CONNECTION=sync` in `rust/.env` for that reason.
 
@@ -25,7 +26,7 @@ php artisan oxidize:import orders --force         # replace a model that differs
 php artisan oxidize:import --connection=reporting invoices
 ```
 
-It writes `src/models/<model>.rs` from the live schema (SQLite, MySQL/MariaDB or PostgreSQL): `#[model(table = "...")]`, field types with exact decimals and nullability, `#[column("...")]` where names differ, and `belongs_to` relations from foreign keys (and from `*_id` columns that match a table with an `id` key). IDs and the foreign keys that point to them are `u64` on every database, like the starter `User`. Then declare each new module, and any module it references, in `src/models/mod.rs`. The import runs inside the Rust app, so fix compile errors before the next one.
+It writes `src/models/<model>.rs` from the live schema (SQLite, MySQL/MariaDB or PostgreSQL): `#[model(table = "...")]`, field types with exact decimals and nullability, `#[column("...")]` where names differ, and `belongs_to` relations from foreign keys (and from `*_id` columns that match a table with an `id` key). IDs and the foreign keys that point to them are `u64` on every database, like the starter `User`. Fortify's `two_factor_secret` and `two_factor_recovery_codes` are left out of the user model's JSON. Then declare each new module, and any module it references, in `src/models/mod.rs`. The import runs inside the Rust app, so fix compile errors before the next one.
 
 Treat generated files as a starting point you own: add `has_many` relations, policies and factories next to the model, following the Rust app's `database-and-models` skill. Re-run with `--check` after every PHP migration.
 

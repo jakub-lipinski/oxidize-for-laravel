@@ -56,7 +56,7 @@ Every route defined in the Rust app is served by Rust. Every other request goes 
 Open `/oxidize/health` on that URL:
 
 ```json
-{"status":"ok","runtime":"rust","oxidize":"0.5.1"}
+{"status":"ok","runtime":"rust","oxidize":"0.8.0"}
 ```
 
 Log in through your PHP app on the same URL, then open `/oxidize/whoami`:
