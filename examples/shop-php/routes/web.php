@@ -83,6 +83,7 @@ if (app()->environment('testing') || (app()->isLocal() && config('app.e2e_routes
             'currency' => 'PLN',
         ]);
         session()->put('visits', 3);
+        session()->passwordConfirmed();
 
         return [
             'session_id' => session()->getId(),

@@ -225,6 +225,9 @@ pub struct Auth {
     pub model: Option<String>,
     #[serde(default)]
     pub table: Option<String>,
+    /// `config('auth.password_timeout')` in seconds. Manifests written before 0.8 don't have it.
+    #[serde(default)]
+    pub password_timeout: Option<i64>,
 }
 
 /// `config('sanctum')` when Sanctum is installed.

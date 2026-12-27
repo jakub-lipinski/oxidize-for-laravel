@@ -20,12 +20,14 @@
 
 use std::marker::PhantomData;
 use std::sync::Arc;
+use std::time::Duration;
 
 use hmac::{Hmac, Mac};
 use laravel::auth::{Authenticatable, RequestGuard, UserProvider};
 use laravel::container::Registrar;
+use laravel::errors::Status;
 use laravel::foundation::ServiceProvider;
-use laravel::http::{IntoResponse, Method, Redirect, Request, Response};
+use laravel::http::{IntoResponse, Method, Middleware, Next, Redirect, Request, Response};
 use serde::de::DeserializeOwned;
 use sha2::Sha256;
 use subtle::ConstantTimeEq;
@@ -265,36 +267,111 @@ fn is_falsy(value: &PhpValue) -> bool {
 /// The type name of the error `Authenticate` rejects a guest with.
 pub(crate) const UNAUTHENTICATED: &str = "laravel::auth::middleware::Unauthenticated";
 
-/// The redirect to `OXIDIZE_LOGIN_URL`, keeping the page the guest wanted as PHP understands
-/// it: in the session's `url.intended` when writes are on and the session exists, otherwise as
-/// a `redirect` query parameter for the PHP login page to read. Like Laravel's
-/// `Redirector::guest()`, only `GET` requests remember where they were going.
+/// The redirect to `OXIDIZE_LOGIN_URL`, or `None` when it isn't set.
 pub(crate) fn login_redirect(request: &Request) -> Option<Response> {
     let app_config = laravel::config();
-    let config = app_config.section::<PhpSessionConfig>();
-    let login_url = config.login_url.as_deref()?;
+    let login_url = app_config
+        .section::<PhpSessionConfig>()
+        .login_url
+        .as_deref()?;
 
-    let intended = (*request.method() == Method::GET).then(|| request.full_url());
-    let Some(intended) = intended else {
-        return Some(Redirect::to(login_url.to_owned()).into_response());
-    };
+    Some(redirect_guest(request, login_url))
+}
+
+/// The redirect to a PHP page that sends the user back afterwards, keeping the page they wanted
+/// as PHP understands it: in the session's `url.intended` when writes are on and the session
+/// exists, otherwise as a `redirect` query parameter for the PHP page to read. Like Laravel's
+/// `Redirector::guest()`, only `GET` requests remember where they were going.
+fn redirect_guest(request: &Request, url: &str) -> Response {
+    if *request.method() != Method::GET {
+        return Redirect::to(url.to_owned()).into_response();
+    }
+    let intended = request.full_url();
 
     let session = PhpSession::loaded(request);
     let stored = session
         .is_some_and(|session| session.exists() && session.put("url.intended", &intended).is_ok());
 
     let location = if stored {
-        login_url.to_owned()
+        url.to_owned()
     } else {
-        let separator = if login_url.contains('?') { '&' } else { '?' };
-        format!(
-            "{login_url}{separator}redirect={}",
-            raw_url_encode(&intended)
-        )
+        let separator = if url.contains('?') { '&' } else { '?' };
+        format!("{url}{separator}redirect={}", raw_url_encode(&intended))
     };
 
-    Some(Redirect::to(location).into_response())
+    Redirect::to(location).into_response()
 }
+
+/// PHP's `password.confirm` middleware (`Illuminate\Auth\Middleware\RequirePassword`): lets a
+/// request through when the user confirmed their password in the PHP app recently enough, which
+/// is `config('auth.password_timeout')` unless [`timeout`](Self::timeout) says otherwise.
+///
+/// Browsers go to `OXIDIZE_CONFIRM_PASSWORD_URL`, the PHP page that asks for the password. JSON
+/// requests, and every request without that setting, get PHP's `423`.
+///
+/// It checks only the time in the PHP session, so add it after [`PhpAuth`]:
+///
+/// ```ignore
+/// route
+///     .get("/billing", billing::show)
+///     .middleware(Authenticate::via::<PhpAuth<User>>())
+///     .middleware(PhpRequirePassword::new());
+/// ```
+#[derive(Debug, Clone, Copy, Default)]
+pub struct PhpRequirePassword {
+    timeout: Option<Duration>,
+}
+
+impl PhpRequirePassword {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// How long a confirmation lasts on this route, like `password.confirm:,900` in PHP.
+    #[must_use]
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.timeout = Some(timeout);
+        self
+    }
+}
+
+impl Middleware for PhpRequirePassword {
+    async fn handle(&self, request: Request, next: Next) -> laravel::Result<Response> {
+        let app_config = laravel::config();
+        let config = app_config.section::<PhpSessionConfig>();
+        let timeout = self.timeout.map_or(config.password_timeout, |timeout| {
+            i64::try_from(timeout.as_secs()).unwrap_or(i64::MAX)
+        });
+
+        // `Store::passwordConfirmed()` stores a Unix time, and a session without one counts as
+        // confirmed in 1970...
+        let confirmed_at = match PhpSession::of(&request)
+            .await?
+            .value("auth.password_confirmed_at")
+        {
+            Some(PhpValue::Int(time)) => time,
+            _ => 0,
+        };
+        let age = laravel::now()
+            .timestamp()
+            .as_second()
+            .saturating_sub(confirmed_at);
+        if age <= timeout {
+            return Ok(next.run(request).await);
+        }
+
+        match config.confirm_password_url.as_deref() {
+            Some(url) if !request.expects_json() => Ok(redirect_guest(&request, url)),
+            _ => Err(laravel::Error::from(PasswordConfirmationRequired)),
+        }
+    }
+}
+
+/// The user hasn't confirmed their password in the PHP app recently enough.
+#[derive(Debug, thiserror::Error, Status)]
+#[error("Password confirmation required.")]
+#[status(423)]
+pub struct PasswordConfirmationRequired;
 
 /// PHP's `rawurlencode()`.
 fn raw_url_encode(value: &str) -> String {

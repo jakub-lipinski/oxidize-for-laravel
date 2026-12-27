@@ -16,6 +16,7 @@ Route::get('/gate/login', function () {
     ]);
 
     Auth::login($user, remember: true);
+    session()->passwordConfirmed();
 
     session()->put('cart', [
         'items' => [

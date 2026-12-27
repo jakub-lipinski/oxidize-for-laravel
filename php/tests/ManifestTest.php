@@ -49,6 +49,7 @@ class ManifestTest extends TestCase
         $this->assertSame(30, $manifest['session']['lifetime']);
         $this->assertSame('AES-256-CBC', $manifest['app']['cipher']);
         $this->assertSame('web', $manifest['auth']['guard']);
+        $this->assertSame(10800, $manifest['auth']['password_timeout']);
         $this->assertSame('redis://user@redis.test:6379/3', $manifest['redis']['connections']['default']['url']);
         $this->assertSame(Manifest::SECRETS, $manifest['secrets']);
         $this->assertNull($manifest['ai'], 'laravel/ai is not installed here');

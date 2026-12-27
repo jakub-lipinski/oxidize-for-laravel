@@ -34,7 +34,7 @@ pub mod throttle;
 #[cfg(all(feature = "ai", feature = "database"))]
 pub use ai::{PhpConversation, PhpConversations};
 #[cfg(feature = "database")]
-pub use auth::{PhpAuth, PhpAuthServiceProvider};
+pub use auth::{PhpAuth, PhpAuthServiceProvider, PhpRequirePassword};
 pub use cache::{PhpCache, PhpCacheConfig, PhpLock};
 pub use csrf::PhpCsrf;
 pub use encryption::{AppKey, Cipher, PhpEncrypter};
@@ -120,6 +120,7 @@ impl ServiceProvider for OxidizeServiceProvider {
         #[cfg(feature = "database")]
         {
             errors.dont_report::<sanctum::MissingAbility>();
+            errors.dont_report::<auth::PasswordConfirmationRequired>();
             // With OXIDIZE_LOGIN_URL, a browser that `Authenticate` turns away goes to the PHP
             // login page. The framework's error is private and not re-exported
             // (`laravel-rust-http/src/auth/middleware.rs`, `Unauthenticated`), so it is

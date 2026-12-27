@@ -77,6 +77,12 @@ pub struct PhpSessionConfig {
     /// `OXIDIZE_LOGIN_URL`: where browsers that `Authenticate` turns away go, such as the PHP app's login page.
     /// Without it, guests get the framework's usual unauthenticated response.
     pub login_url: Option<String>,
+    /// `AUTH_PASSWORD_TIMEOUT`, default 10800: how many seconds a password confirmation lasts
+    /// (`config('auth.password_timeout')`), for `PhpRequirePassword`.
+    pub password_timeout: i64,
+    /// `OXIDIZE_CONFIRM_PASSWORD_URL`: the PHP page where `PhpRequirePassword` sends browsers to
+    /// confirm their password. Without it, they get a 423.
+    pub confirm_password_url: Option<String>,
     /// Where the settings came from.
     pub source: ConfigSource,
     /// Deprecated variables this configuration read, which the provider reports at boot.
@@ -273,6 +279,18 @@ impl PhpSessionConfig {
                 .oxidize_only("AUTHENTICATE_SESSION")
                 .is_none_or(|value| php_truthy(&value)),
             login_url: vars.oxidize_only("LOGIN_URL").filter(|url| !url.is_empty()),
+            password_timeout: replaced("AUTH_PASSWORD_TIMEOUT").map_or_else(
+                || {
+                    manifest
+                        .auth
+                        .password_timeout
+                        .unwrap_or(DEFAULT_PASSWORD_TIMEOUT)
+                },
+                |value| password_timeout(php_int(&value)),
+            ),
+            confirm_password_url: vars
+                .oxidize_only("CONFIRM_PASSWORD_URL")
+                .filter(|url| !url.is_empty()),
             source: ConfigSource::Manifest(manifest.path.clone()),
             deprecated: Vec::new(),
             manifest_error: None,
@@ -350,6 +368,12 @@ impl PhpSessionConfig {
                 .oxidize_only("AUTHENTICATE_SESSION")
                 .is_none_or(|value| php_truthy(&value)),
             login_url: vars.oxidize_only("LOGIN_URL").filter(|url| !url.is_empty()),
+            password_timeout: password_timeout(
+                vars.int("AUTH_PASSWORD_TIMEOUT", DEFAULT_PASSWORD_TIMEOUT),
+            ),
+            confirm_password_url: vars
+                .oxidize_only("CONFIRM_PASSWORD_URL")
+                .filter(|url| !url.is_empty()),
             source: ConfigSource::Environment,
             deprecated: Vec::new(),
             manifest_error: None,
@@ -404,6 +428,8 @@ impl fmt::Debug for PhpSessionConfig {
             .field("auth_guard", &self.auth_guard)
             .field("authenticate_session", &self.authenticate_session)
             .field("login_url", &self.login_url)
+            .field("password_timeout", &self.password_timeout)
+            .field("confirm_password_url", &self.confirm_password_url)
             .field("source", &self.source)
             .field("deprecated", &self.deprecated)
             .finish_non_exhaustive()
@@ -467,6 +493,18 @@ impl PhpRedisConfig {
             Some((authority, _)) => Ok((format!("{scheme}://{authority}"), database)),
             None => Ok((url.clone(), database)),
         }
+    }
+}
+
+/// `RequirePassword::__construct()`: three hours unless the app sets another timeout.
+const DEFAULT_PASSWORD_TIMEOUT: i64 = 10800;
+
+/// `$passwordTimeout ?: 10800`.
+fn password_timeout(seconds: i64) -> i64 {
+    if seconds == 0 {
+        DEFAULT_PASSWORD_TIMEOUT
+    } else {
+        seconds
     }
 }
 

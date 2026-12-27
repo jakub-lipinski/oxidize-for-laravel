@@ -18,7 +18,7 @@ use oxidize_laravel::cookie::cookie_value_prefix;
 use oxidize_laravel::php_serde::{self, PhpValue};
 use oxidize_laravel::{
     AppKey, Cipher, OxidizeServiceProvider, PhpAuth, PhpAuthServiceProvider, PhpCsrf, PhpEncrypter,
-    PhpSession, PhpSessionConfig, PhpSessions,
+    PhpRequirePassword, PhpSession, PhpSessionConfig, PhpSessions,
 };
 use serde_json::{Value, json};
 
@@ -133,6 +133,17 @@ fn configure(name: &str, envs: &[(&str, &str)]) -> laravel::foundation::Applicat
                     .middleware(Authenticate::via::<PhpAuth<User>>().or::<HeaderGuard>());
 
                 route
+                    .get("/billing", account)
+                    .middleware(Authenticate::via::<PhpAuth<User>>())
+                    .middleware(PhpRequirePassword::new());
+                route
+                    .get("/payout", account)
+                    .middleware(Authenticate::via::<PhpAuth<User>>())
+                    .middleware(
+                        PhpRequirePassword::new().timeout(std::time::Duration::from_secs(900)),
+                    );
+
+                route
                     .middleware(PhpCsrf)
                     .without_middleware::<PreventRequestForgery>()
                     .group(|route| {
@@ -174,6 +185,25 @@ fn login_url_app() -> Application {
     configure(
         "login-url",
         &[("OXIDIZE_LOGIN_URL", "http://shop.test/login")],
+    )
+    .create()
+}
+
+fn confirm_password_app() -> Application {
+    configure(
+        "confirm-password",
+        &[("OXIDIZE_CONFIRM_PASSWORD_URL", "/user/confirm-password")],
+    )
+    .create()
+}
+
+fn confirm_password_writes_app() -> Application {
+    configure(
+        "confirm-password-writes",
+        &[
+            ("OXIDIZE_CONFIRM_PASSWORD_URL", "/user/confirm-password"),
+            ("OXIDIZE_SESSION_WRITES", "true"),
+        ],
     )
     .create()
 }
@@ -261,6 +291,30 @@ fn session_cookie(session: &Value) -> String {
 
 fn remember_cookie() -> String {
     sent(&fixture("auth.json")["remember_cookie"])
+}
+
+/// Changes the stored JSON session, as another PHP request would.
+async fn change_session(session: &Value, change: impl FnOnce(&mut Value)) {
+    use base64::Engine;
+
+    let mut payload = serde_json::from_slice(&stored_payload(session).await).unwrap();
+    change(&mut payload);
+    db::table("sessions")
+        .filter(col("id").eq(str(session, "/session_id").to_owned()))
+        .update(values! {
+            payload: base64::engine::general_purpose::STANDARD.encode(payload.to_string()),
+        })
+        .await
+        .unwrap();
+}
+
+/// `Store::passwordConfirmed()`, this many seconds ago.
+async fn confirm_password(session: &Value, seconds_ago: i64) {
+    let time = laravel::now().timestamp().as_second() - seconds_ago;
+    change_session(session, |payload| {
+        payload["auth"] = json!({ "password_confirmed_at": time });
+    })
+    .await;
 }
 
 async fn stored_payload(session: &Value) -> Vec<u8> {
@@ -439,6 +493,94 @@ async fn optional_routes_and_fallback_guards_let_guests_through_with_a_login_url
     app.get("/either")
         .await
         .assert_redirect_to("http://shop.test/login?redirect=http%3A%2F%2Flocalhost%2Feither");
+}
+
+#[laravel::test(app = confirm_password_app)]
+async fn a_password_confirmed_in_php_counts_in_rust(app: Application) {
+    let session = fixture("sessions/database-json.json");
+    seed(&session).await;
+    let get = |path: &str| app.get(path).header("cookie", session_cookie(&session));
+
+    // Never confirmed, in RequirePassword's words...
+    let response = get("/billing").header("accept", "application/json").await;
+    response.assert_status(423);
+    assert_eq!(
+        response.json()["message"],
+        "Password confirmation required."
+    );
+    get("/billing?tab=cards").await.assert_redirect_to(
+        "/user/confirm-password?redirect=http%3A%2F%2Flocalhost%2Fbilling%3Ftab%3Dcards",
+    );
+
+    confirm_password(&session, 60).await;
+    get("/billing").await.assert_ok();
+    get("/payout").await.assert_ok();
+
+    // `/payout` accepts 15 minutes, `/billing` the default three hours...
+    confirm_password(&session, 1000).await;
+    get("/billing").await.assert_ok();
+    get("/payout")
+        .header("accept", "application/json")
+        .await
+        .assert_status(423);
+    confirm_password(&session, 10900).await;
+    get("/billing")
+        .header("accept", "application/json")
+        .await
+        .assert_status(423);
+
+    // A guest is a guest, whatever the session says about a password.
+    confirm_password(&session, 60).await;
+    db::table("users").delete().await.unwrap();
+    get("/billing")
+        .header("accept", "application/json")
+        .await
+        .assert_status(401);
+}
+
+#[laravel::test(app = plain_app)]
+async fn without_a_confirmation_page_browsers_get_a_423(app: Application) {
+    let session = fixture("sessions/database-json.json");
+    seed(&session).await;
+
+    app.get("/billing")
+        .header("cookie", session_cookie(&session))
+        .await
+        .assert_status(423);
+}
+
+#[laravel::test(app = confirm_password_writes_app)]
+async fn the_confirmation_page_gets_url_intended_when_writes_are_on(app: Application) {
+    let session = fixture("sessions/database-json.json");
+    seed(&session).await;
+
+    app.get("/billing")
+        .header("cookie", session_cookie(&session))
+        .await
+        .assert_redirect_to("/user/confirm-password");
+
+    let stored: Value = serde_json::from_slice(&stored_payload(&session).await).unwrap();
+    assert_eq!(stored["url"]["intended"], json!("http://localhost/billing"));
+}
+
+#[laravel::test(app = plain_app)]
+async fn a_user_who_owes_php_a_two_factor_code_is_a_guest(app: Application) {
+    let session = fixture("sessions/database-json.json");
+    seed(&session).await;
+    // Fortify's RedirectIfTwoFactorAuthenticatable::twoFactorChallengeResponse(): the password was
+    // right, and SessionGuard::login() hasn't run yet...
+    change_session(&session, |payload| {
+        let payload = payload.as_object_mut().unwrap();
+        payload.retain(|key, _| !key.starts_with("login_web_"));
+        payload.insert("login".to_owned(), json!({ "id": 1, "remember": true }));
+    })
+    .await;
+
+    app.get("/account")
+        .header("cookie", session_cookie(&session))
+        .header("accept", "application/json")
+        .await
+        .assert_status(401);
 }
 
 #[laravel::test(app = writes_app)]

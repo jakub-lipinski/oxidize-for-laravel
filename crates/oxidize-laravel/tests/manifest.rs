@@ -88,6 +88,28 @@ fn oxidize_overrides_still_win_and_are_reported() {
 }
 
 #[test]
+fn a_password_confirmation_lasts_as_long_as_in_php() {
+    let mut php = manifest("database.json");
+    let timeout = |php: &Manifest, vars: &[(&str, &str)]| {
+        PhpSessionConfig::from_manifest(php, lookup(vars)).password_timeout
+    };
+
+    php.auth.password_timeout = Some(900);
+    assert_eq!(timeout(&php, &[]), 900);
+    // Written by Oxidize 0.7...
+    php.auth.password_timeout = None;
+    assert_eq!(timeout(&php, &[]), 10800);
+    // `$passwordTimeout ?: 10800`...
+    assert_eq!(
+        timeout(&php, &[("OXIDIZE_AUTH_PASSWORD_TIMEOUT", "0")]),
+        10800
+    );
+
+    let config = PhpSessionConfig::from_environment(lookup(&[("AUTH_PASSWORD_TIMEOUT", "600")]));
+    assert_eq!(config.password_timeout, 600);
+}
+
+#[test]
 fn the_redis_manifest_gets_its_password_from_the_environment() {
     let config = PhpSessionConfig::from_manifest(
         &manifest("redis.json"),

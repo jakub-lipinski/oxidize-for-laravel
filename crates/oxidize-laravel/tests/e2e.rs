@@ -37,7 +37,8 @@ use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 use oxidize_laravel::{
     OxidizeServiceProvider, PhpAbilities, PhpAccessToken, PhpAuth, PhpAuthServiceProvider,
-    PhpCache, PhpCsrf, PhpSanctum, PhpSanctumServiceProvider, PhpSession, PhpThrottle,
+    PhpCache, PhpCsrf, PhpRequirePassword, PhpSanctum, PhpSanctumServiceProvider, PhpSession,
+    PhpThrottle,
 };
 use serde_json::{Value, json};
 
@@ -100,6 +101,9 @@ fn app() -> Application {
                     .middleware(Authenticate::via::<PhpAuth<User>>())
                     .group(|route| {
                         route.get("/account", account);
+                        route
+                            .get("/billing", account)
+                            .middleware(PhpRequirePassword::new());
                     });
 
                 route
@@ -474,6 +478,17 @@ async fn signed_in(
     println!(
         "{driver}: PhpAuth authenticated the PHP user from the session and from the remember-me cookie"
     );
+
+    // The password the user confirmed in PHP, which the remember-me cookie alone doesn't prove...
+    app.get("/billing")
+        .header("cookie", all.as_str())
+        .await
+        .assert_ok();
+    app.get("/billing")
+        .header("cookie", header(&remember))
+        .await
+        .assert_status(423);
+    println!("{driver}: PhpRequirePassword accepted the password confirmed on PHP");
 
     // CSRF tokens from the PHP session...
     let token = expected["csrf_token"].as_str().unwrap();

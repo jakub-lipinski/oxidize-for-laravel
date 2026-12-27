@@ -303,11 +303,13 @@ class Manifest
             'provider' => $provider,
             'model' => $model,
             'table' => $table,
+            // AuthServiceProvider passes it to RequirePassword, which takes three hours for null or 0.
+            'password_timeout' => (int) (config('auth.password_timeout') ?: 10800),
         ];
     }
 
     /** @return array<string, mixed>|null */
-    protected function sanctum(): ?array
+    public function sanctum(): ?array
     {
         if (! class_exists(\Laravel\Sanctum\Sanctum::class) || ! is_array(config('sanctum'))) {
             return null;
