@@ -53,6 +53,7 @@ class DoctorCommand extends Command
         $this->checkManifest($manifest);
         $this->checkDatabase($rustEnv);
         $this->checkConversations($manifest);
+        $this->checkTokens($manifest);
 
         if ($this->option('local')) {
             foreach (['Session', 'Auth bridge', 'Cache', 'Queue bridge', 'Proxy', 'Versions'] as $group) {
@@ -207,16 +208,70 @@ class DoctorCommand extends Command
             return;
         }
 
-        $migrations = glob($manifest->rustPath('database/migrations/*.rs')) ?: [];
-        foreach ($migrations as $migration) {
-            if ($table === 'agent_conversation_messages' && str_contains((string) file_get_contents($migration), 'ai::tables!')) {
-                $this->result('AI conversations', 'fail', basename($migration)." creates $table, which PHP's laravel/ai already uses with other columns.", 'Delete that migration and use PHP\'s conversations through PhpConversations, or keep the Rust app\'s AI tables in a database of its own.');
+        if ($table === 'agent_conversation_messages' && $migration = $this->rustMigrationWith('ai::tables!', $manifest)) {
+            $this->result('AI conversations', 'fail', "$migration creates $table, which PHP's laravel/ai already uses with other columns.", 'Delete that migration and use PHP\'s conversations through PhpConversations, or keep the Rust app\'s AI tables in a database of its own.');
 
-                return;
-            }
+            return;
         }
 
         $this->result('AI conversations', 'pass', "$table belongs to PHP. Rust agents read it through PhpConversations, not for_user().");
+    }
+
+    /**
+     * Sanctum and Laravel Rust keep personal access tokens in a table with the same name and
+     * different columns. Reported only when the PHP app has Sanctum.
+     */
+    private function checkTokens(Manifest $manifest): void
+    {
+        if ($manifest->sanctum() === null) {
+            return;
+        }
+
+        $table = 'personal_access_tokens';
+        try {
+            $columns = Schema::getColumnListing($table);
+        } catch (Throwable) {
+            $columns = [];
+        }
+
+        if ($columns === []) {
+            $this->result('API tokens', 'skip', "Sanctum's table $table doesn't exist. Publish and run its migration if your app issues tokens.");
+
+            return;
+        }
+
+        // A morph in Sanctum, a user_id in Laravel Rust (laravel::auth::tokens_table!())...
+        if (! in_array('tokenable_type', $columns, true)) {
+            $this->result('API tokens', 'fail', "$table has the columns of Laravel Rust's own tokens, so Sanctum can't use it.", "Drop the table if it holds no tokens you need, then run Sanctum's migration: php artisan vendor:publish --tag=sanctum-migrations && php artisan migrate");
+
+            return;
+        }
+
+        if ($migration = $this->rustMigrationWith('auth::tokens_table!', $manifest)) {
+            $this->result('API tokens', 'fail', "$migration creates $table, which Sanctum already uses with other columns.", 'Delete that migration, issue tokens in PHP and protect Rust routes with PhpSanctum.');
+
+            return;
+        }
+
+        if (preg_match('/\bauth\s*\.\s*tokens\(/', (string) @file_get_contents($manifest->rustPath('src/app.rs')))) {
+            $this->result('API tokens', 'fail', "rust/src/app.rs turns on Laravel Rust's own tokens with auth.tokens(), which can't read Sanctum's $table.", 'Remove auth.tokens() and protect Rust routes with PhpSanctum.');
+
+            return;
+        }
+
+        $this->result('API tokens', 'pass', "$table belongs to Sanctum. Rust routes accept its tokens through PhpSanctum.");
+    }
+
+    /** The first Rust migration that calls the macro, by file name. */
+    private function rustMigrationWith(string $macro, Manifest $manifest): ?string
+    {
+        foreach (glob($manifest->rustPath('database/migrations/*.rs')) ?: [] as $migration) {
+            if (str_contains((string) file_get_contents($migration), $macro)) {
+                return basename($migration);
+            }
+        }
+
+        return null;
     }
 
     /**

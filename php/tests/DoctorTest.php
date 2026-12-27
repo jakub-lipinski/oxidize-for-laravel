@@ -76,3 +76,66 @@ describe('AI conversations', function () {
         expect($doctor())->toContain('0001_create_agent_conversations_tables.rs creates agent_conversation_messages');
     });
 });
+
+describe('API tokens', function () {
+    beforeEach(function () {
+        $this->rust = sys_get_temp_dir().'/oxidize-tokens-'.bin2hex(random_bytes(4));
+        File::ensureDirectoryExists($this->rust.'/database/migrations');
+        File::ensureDirectoryExists($this->rust.'/src');
+        config()->set('oxidize.rust_path', $this->rust);
+    });
+
+    afterEach(fn () => File::deleteDirectory($this->rust));
+
+    // The package's tests run without Sanctum...
+    $withSanctum = fn () => app()->instance(Manifest::class, new class(app()) extends Manifest
+    {
+        public function sanctum(): ?array
+        {
+            return ['stateful' => [], 'guard' => ['web'], 'expiration' => null, 'token_prefix' => '', 'tokenable_type' => 'App\Models\User'];
+        }
+    });
+    $table = fn (string $column) => Schema::create('personal_access_tokens', function (Blueprint $table) use ($column) {
+        $table->id();
+        $table->string($column);
+    });
+    $doctor = function (): string {
+        Artisan::call('oxidize:doctor', ['--local' => true]);
+
+        return Artisan::output();
+    };
+
+    it('says nothing without Sanctum', function () use ($doctor) {
+        expect($doctor())->not->toContain('API tokens');
+    });
+
+    it("accepts Sanctum's table", function () use ($withSanctum, $table, $doctor) {
+        $withSanctum();
+        $table('tokenable_type');
+
+        expect($doctor())->toContain('personal_access_tokens belongs to Sanctum');
+    });
+
+    it("finds Rust's columns in Sanctum's table", function () use ($withSanctum, $table, $doctor) {
+        $withSanctum();
+        $table('user_id');
+
+        expect($doctor())->toContain("has the columns of Laravel Rust's own tokens");
+    });
+
+    it('finds a Rust migration for the same table', function () use ($withSanctum, $table, $doctor) {
+        $withSanctum();
+        $table('tokenable_type');
+        file_put_contents($this->rust.'/database/migrations/0001_create_personal_access_tokens_table.rs', 'laravel::auth::tokens_table!();');
+
+        expect($doctor())->toContain('0001_create_personal_access_tokens_table.rs creates personal_access_tokens');
+    });
+
+    it("finds Rust's own tokens turned on in src/app.rs", function () use ($withSanctum, $table, $doctor) {
+        $withSanctum();
+        $table('tokenable_type');
+        file_put_contents($this->rust.'/src/app.rs', "auth.session::<Users<User>>();\nauth.tokens().prefix(\"acme_\");");
+
+        expect($doctor())->toContain('with auth.tokens()');
+    });
+});
